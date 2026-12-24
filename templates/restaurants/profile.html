@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Restaurant details - {{ restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 560px;">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 fw-bold mb-0">Restaurant details</h1>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'restaurants:dashboard' %}">Back to dashboard</a>
+  </div>
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2">{{ form.non_field_errors.0 }}</div>
+        {% endif %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {% if field.name == "logo" %}
+              {% if restaurant.logo %}
+                <div class="d-flex align-items-center gap-3 mb-2">
+                  <img src="{{ restaurant.logo.url }}" alt="Current logo" class="rounded" style="width:56px;height:56px;object-fit:cover;">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="logo-clear" id="logo-clear">
+                    <label class="form-check-label small" for="logo-clear">Remove logo</label>
+                  </div>
+                </div>
+              {% endif %}
+              <input class="form-control" type="file" name="logo" id="{{ field.id_for_label }}" accept="image/*">
+              <div class="form-text">JPG, PNG or WEBP. Choose a file only if you want to change it.</div>
+            {% else %}
+              {{ field }}
+            {% endif %}
+            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+        <p class="small text-muted">Changing the name does not break your printed QR codes.</p>
+        <button class="btn btn-danger" type="submit">Save</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

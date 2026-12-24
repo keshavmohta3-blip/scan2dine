@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Register your restaurant - Scan2Dine{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 560px;">
+  <h1 class="h3 fw-bold text-danger text-center mb-1">Scan2Dine</h1>
+  <p class="text-center text-muted mb-4">Register your restaurant. 14 days free, no card needed.</p>
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-4">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2">{{ form.non_field_errors.0 }}</div>
+        {% endif %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+        <button class="btn btn-danger w-100" type="submit">Create my restaurant</button>
+      </form>
+    </div>
+  </div>
+  <p class="text-center mt-3 small">Already registered? <a href="{% url 'accounts:login' %}">Log in</a></p>
+</div>
+{% endblock %}

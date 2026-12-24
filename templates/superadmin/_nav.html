@@ -1,0 +1,11 @@
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-0">{{ heading }}</h1>
+    <small class="text-muted">Scan2Dine platform, only you can see this</small>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-sm {% if active == 'overview' %}btn-danger{% else %}btn-outline-danger{% endif %}" href="{% url 'superadmin:overview' %}">Overview</a>
+    <a class="btn btn-sm {% if active == 'restaurants' %}btn-danger{% else %}btn-outline-danger{% endif %}" href="{% url 'superadmin:restaurants' %}">Restaurants</a>
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Log out</button></form>
+  </div>
+</div>

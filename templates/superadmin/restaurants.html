@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Restaurants - Scan2Dine platform{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 960px;">
+  {% include "superadmin/_nav.html" with heading="Restaurants" active="restaurants" %}
+
+  <form class="row g-2 mb-3" method="get">
+    <div class="col-12 col-md-6">
+      <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search name, city, phone or owner email" aria-label="Search restaurants">
+    </div>
+    <div class="col-8 col-md-4">
+      <select class="form-select" name="state" aria-label="Filter by state">
+        <option value="">All</option>
+        <option value="trial" {% if state == "trial" %}selected{% endif %}>On free trial</option>
+        <option value="active" {% if state == "active" %}selected{% endif %}>Paying</option>
+        <option value="soon" {% if state == "soon" %}selected{% endif %}>Ending soon</option>
+        <option value="expired" {% if state == "expired" %}selected{% endif %}>Expired</option>
+        <option value="suspended" {% if state == "suspended" %}selected{% endif %}>Suspended</option>
+      </select>
+    </div>
+    <div class="col-4 col-md-2"><button class="btn btn-danger w-100" type="submit">Search</button></div>
+  </form>
+
+  <div class="card border-0 shadow-sm">
+    <ul class="list-group list-group-flush">
+      {% for r in page %}
+      <li class="list-group-item">
+        <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+          <div>
+            <a class="fw-semibold text-decoration-none" href="{% url 'superadmin:detail' r.pk %}">{{ r.name }}</a>
+            <span class="badge ms-1 {% if r.state == 'active' %}text-bg-success{% elif r.state == 'trial' %}text-bg-info{% elif r.state == 'expired' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ r.state|capfirst }}</span>
+            <div class="small text-muted">{{ r.city }} &middot; {{ r.phone }}{% for o in r.owners %} &middot; {{ o.user.email }}{% endfor %}</div>
+          </div>
+          <div class="text-end small text-muted">
+            {% if r.subscription %}Until {{ r.subscription.end_date|date:"d M Y" }} ({{ r.subscription.days_left }} left){% endif %}<br>
+            {{ r.order_count }} order{{ r.order_count|pluralize }}{% if r.last_order %}, last {{ r.last_order|date:"d M" }}{% endif %}
+          </div>
+        </div>
+      </li>
+      {% empty %}
+      <li class="list-group-item text-muted">No restaurants match.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% if page.has_other_pages %}
+  <div class="d-flex justify-content-between mt-3">
+    {% if page.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ q|urlencode }}&state={{ state }}&page={{ page.previous_page_number }}">Previous</a>{% else %}<span></span>{% endif %}
+    <span class="text-muted small align-self-center">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ q|urlencode }}&state={{ state }}&page={{ page.next_page_number }}">Next</a>{% else %}<span></span>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

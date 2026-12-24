@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% load l10n %}
+
+{% block title %}{{ restaurant.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .menu-bar { position: sticky; top: 0; z-index: 10; background: #fafafa; padding: .5rem 0; }
+  .chips { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips a { white-space: nowrap; }
+  .menu-category { scroll-margin-top: 7.5rem; }
+  .menu-item { background: #fff; border-radius: .75rem; padding: .75rem; display: flex; gap: .75rem;
+               box-shadow: 0 1px 3px rgba(0, 0, 0, .08); margin-bottom: .75rem; }
+  .menu-item.sold-out img { filter: grayscale(1); opacity: .6; }
+  .menu-item.sold-out .item-name, .menu-item.sold-out .item-price { color: #888; }
+  .item-photo { width: 88px; height: 88px; border-radius: .6rem; object-fit: cover; flex: none; background: #eee; }
+  .qty { display: inline-flex; align-items: center; gap: .5rem; }
+  .qty button { width: 2rem; height: 2rem; padding: 0; line-height: 1; }
+  .cart-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: .75rem 1rem;
+              padding-bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); background: #fff;
+              box-shadow: 0 -2px 8px rgba(0, 0, 0, .12); }
+  .cart-sheet { position: fixed; inset: 0; z-index: 30; background: #fafafa; overflow-y: auto; }
+  .cart-sheet[hidden] { display: none; }
+  body.has-cart { padding-bottom: 5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container pt-4 pb-5" style="max-width: 560px;" id="menu-page">
+  <div class="text-center mb-3">
+    {% if restaurant.logo %}
+      <img src="{{ restaurant.logo.url }}" alt="{{ restaurant.name }} logo"
+           class="rounded-circle mb-2" style="width:72px;height:72px;object-fit:cover;">
+    {% endif %}
+    <h1 class="h4 fw-bold mb-1">{{ restaurant.name }}</h1>
+    <p class="text-muted small mb-2">{{ restaurant.address }}, {{ restaurant.city }}</p>
+    <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
+      {% if table %}
+        <span class="badge text-bg-danger fs-6">Table {{ table.number }}</span>
+      {% else %}
+        <span class="badge text-bg-danger fs-6">Takeaway</span>
+      {% endif %}
+      <a class="btn btn-sm btn-outline-secondary" href="tel:+91{{ restaurant.phone }}">Call {{ restaurant.phone }}</a>
+    </div>
+  </div>
+
+  {% if categories %}
+  <div class="menu-bar">
+    <input id="menu-search" type="search" class="form-control mb-2" placeholder="Search dishes"
+           aria-label="Search the menu" autocomplete="off">
+    <nav class="chips" aria-label="Menu categories">
+      {% for category in categories %}
+        <a class="btn btn-sm btn-outline-danger rounded-pill" href="#cat-{{ category.pk }}">{{ category.name }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  {% for category in categories %}
+  <section class="menu-category mt-3" id="cat-{{ category.pk }}">
+    <h2 class="h6 fw-bold text-uppercase text-muted mb-2">{{ category.name }}</h2>
+    {% for item in category.items.all %}
+    <article class="menu-item {% if not item.is_available %}sold-out{% endif %}"
+             data-search="{{ item.name|lower }} {{ item.description|lower }}"
+             data-id="{{ item.pk }}" data-name="{{ item.name }}" data-price="{{ item.price|unlocalize }}"
+             data-veg="{{ item.food_type }}">
+      <div class="flex-grow-1">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          {% include "menu/_veg_mark.html" with food_type=item.food_type %}
+          <span class="item-name fw-semibold">{{ item.name }}</span>
+        </div>
+        <div class="item-price fw-semibold">&#8377;{{ item.price|floatformat:"-2" }}</div>
+        {% if item.description %}<p class="small text-muted mb-1 mt-1">{{ item.description }}</p>{% endif %}
+        {% if item.is_available %}
+          <div class="mt-2" data-controls></div>
+        {% else %}
+          <span class="badge text-bg-secondary">Unavailable</span>
+        {% endif %}
+      </div>
+      {% if item.image %}
+        <img class="item-photo" src="{{ item.image.url }}" alt="{{ item.name }}" loading="lazy" width="88" height="88">
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endfor %}
+
+  <p id="no-results" class="text-center text-muted mt-4" hidden>No dishes match your search.</p>
+  {% else %}
+  <div class="card border-0 shadow-sm text-center mt-3">
+    <div class="card-body p-4">
+      <p class="fw-semibold mb-1">The menu is being updated.</p>
+      <p class="text-muted small mb-0">Please ask our staff for the menu.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% if categories %}
+<div class="cart-bar" id="cart-bar" hidden>
+  <button type="button" class="btn btn-danger w-100 d-flex justify-content-between" id="open-cart">
+    <span id="bar-count"></span><span>View cart &middot; <span id="bar-total"></span></span>
+  </button>
+</div>
+
+<div class="cart-sheet" id="cart-sheet" hidden role="dialog" aria-modal="true" aria-label="Your cart">
+  <div class="container py-4" style="max-width: 560px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 fw-bold mb-0">Your order</h2>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="close-cart">Back to menu</button>
+    </div>
+    <p class="text-muted small">{% if table %}Table {{ table.number }}{% else %}Takeaway{% endif %}</p>
+    <div class="card border-0 shadow-sm mb-3"><ul class="list-group list-group-flush" id="cart-lines"></ul></div>
+    <div class="d-flex justify-content-between fw-bold mb-3"><span>Total</span><span id="cart-total"></span></div>
+    <form id="order-form" novalidate>
+      <div class="mb-2">
+        <label class="form-label" for="f-name">Your name</label>
+        <input class="form-control" id="f-name" maxlength="60" autocomplete="name" required>
+      </div>
+      <div class="mb-2">
+        <label class="form-label" for="f-phone">Mobile number (optional)</label>
+        <input class="form-control" id="f-phone" inputmode="numeric" maxlength="10" autocomplete="tel-national">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="f-note">Note for the kitchen (optional)</label>
+        <input class="form-control" id="f-note" maxlength="200" placeholder="Less spicy, no onion ...">
+      </div>
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6">How will you pay?</legend>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="pay" id="pay-cash" value="cash" checked>
+          <label class="form-check-label" for="pay-cash">Cash at the counter</label>
+        </div>
+        {% if has_upi %}
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="pay" id="pay-upi" value="upi">
+          <label class="form-check-label" for="pay-upi">UPI (you pay after placing the order)</label>
+        </div>
+        {% endif %}
+      </fieldset>
+      <div class="alert alert-danger py-2" id="order-error" role="alert" hidden></div>
+      <button class="btn btn-danger w-100" type="submit" id="place-btn">Place order</button>
+      <p class="small text-muted text-center mt-2 mb-0">The price shown is checked again by the restaurant system.</p>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if categories %}
+<script>
+  (function () {
+    var RUPEE = "\u20B9";
+    var KEY = "s2d_cart_{{ restaurant.slug }}";
+    var CSRF = "{{ csrf_token }}";
+    var ORDER_URL = "{% url 'orders:place' restaurant.slug %}";
+
+    var dishes = {};
+    document.querySelectorAll(".menu-item[data-id]").forEach(function (el) {
+      dishes[el.dataset.id] = {
+        el: el, name: el.dataset.name, veg: el.dataset.veg,
+        paise: Math.round(parseFloat(el.dataset.price) * 100),
+        orderable: !!el.querySelector("[data-controls]")
+      };
+    });
+
+    var cart = {};
+    try { cart = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { cart = {}; }
+    Object.keys(cart).forEach(function (id) {  // forget dishes that are gone or sold out
+      var q = cart[id];
+      if (!dishes[id] || !dishes[id].orderable || !(q >= 1 && q <= 20)) delete cart[id];
+    });
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
+
+    function money(paise) {
+      var d = paise % 100 ? 2 : 0;
+      return RUPEE + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: 2 });
+    }
+    function change(id, delta) {
+      var q = (cart[id] || 0) + delta;
+      if (q <= 0) delete cart[id]; else cart[id] = Math.min(q, 20);
+      save(); render();
+    }
+    function make(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    }
+    function stepper(id, name) {
+      var wrap = make("span", "qty");
+      var minus = make("button", "btn btn-outline-danger btn-sm", "\u2212");
+      minus.type = "button"; minus.setAttribute("aria-label", "Remove one " + name);
+      minus.onclick = function () { change(id, -1); };
+      var plus = make("button", "btn btn-outline-danger btn-sm", "+");
+      plus.type = "button"; plus.setAttribute("aria-label", "Add one " + name);
+      plus.onclick = function () { change(id, 1); };
+      wrap.append(minus, make("span", "fw-semibold", String(cart[id])), plus);
+      return wrap;
+    }
+
+    function render() {
+      var count = 0, total = 0;
+      Object.keys(dishes).forEach(function (id) {
+        var d = dishes[id];
+        var box = d.el.querySelector("[data-controls]");
+        if (!box) return;
+        box.replaceChildren();
+        if (cart[id]) { box.appendChild(stepper(id, d.name)); }
+        else {
+          var add = make("button", "btn btn-outline-danger btn-sm", "Add");
+          add.type = "button"; add.setAttribute("aria-label", "Add " + d.name);
+          add.onclick = function () { change(id, 1); };
+          box.appendChild(add);
+        }
+      });
+      var lines = document.getElementById("cart-lines");
+      lines.replaceChildren();
+      Object.keys(cart).forEach(function (id) {
+        var d = dishes[id], q = cart[id];
+        count += q; total += d.paise * q;
+        var li = make("li", "list-group-item d-flex justify-content-between align-items-center gap-2");
+        var left = make("div");
+        left.append(make("div", "fw-semibold", d.name), make("div", "small text-muted", money(d.paise) + " each"));
+        var right = make("div", "d-flex align-items-center gap-3");
+        right.append(stepper(id, d.name), make("span", "fw-semibold", money(d.paise * q)));
+        li.append(left, right);
+        lines.appendChild(li);
+      });
+      document.getElementById("bar-count").textContent = count + (count === 1 ? " item" : " items");
+      document.getElementById("bar-total").textContent = money(total);
+      document.getElementById("cart-total").textContent = money(total);
+      document.getElementById("cart-bar").hidden = count === 0;
+      document.body.classList.toggle("has-cart", count > 0);
+      if (count === 0) closeCart();
+    }
+
+    var sheet = document.getElementById("cart-sheet");
+    function closeCart() { sheet.hidden = true; }
+    document.getElementById("open-cart").onclick = function () { sheet.hidden = false; };
+    document.getElementById("close-cart").onclick = closeCart;
+
+    var form = document.getElementById("order-form");
+    var err = document.getElementById("order-error");
+    var btn = document.getElementById("place-btn");
+    function fail(msg) { err.textContent = msg; err.hidden = false; btn.disabled = false; btn.textContent = "Place order"; }
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      err.hidden = true;
+      var name = document.getElementById("f-name").value.trim();
+      var phone = document.getElementById("f-phone").value.trim();
+      if (!name) { return fail("Please enter your name."); }
+      if (phone && !/^[6-9][0-9]{9}$/.test(phone)) { return fail("Please enter a 10 digit mobile number, or leave it empty."); }
+      var items = Object.keys(cart).map(function (id) { return { id: parseInt(id, 10), qty: cart[id] }; });
+      btn.disabled = true; btn.textContent = "Placing order...";
+      fetch(ORDER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF },
+        body: JSON.stringify({ items: items, name: name, phone: phone, note: document.getElementById("f-note").value,
+                               payment_method: document.querySelector("input[name=pay]:checked").value })
+      }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
+        .then(function (res) {
+          if (res.ok) { cart = {}; save(); window.location.href = res.data.url; return; }
+          (res.data.remove || []).forEach(function (id) { delete cart[id]; });
+          save(); render();
+          fail(res.data.error || "Something went wrong. Please try again.");
+        })
+        .catch(function () { fail("No connection. Please try again."); });
+    });
+
+    render();
+
+    var box = document.getElementById("menu-search");
+    var items = document.querySelectorAll(".menu-item");
+    var sections = document.querySelectorAll(".menu-category");
+    var chips = document.querySelectorAll(".chips a");
+    var none = document.getElementById("no-results");
+    box.addEventListener("input", function () {
+      var q = box.value.trim().toLowerCase();
+      var shown = 0;
+      items.forEach(function (el) {
+        var match = el.dataset.search.indexOf(q) !== -1;
+        el.hidden = !match;
+        if (match) shown++;
+      });
+      sections.forEach(function (sec, i) {
+        var any = sec.querySelector(".menu-item:not([hidden])") !== null;
+        sec.hidden = !any;
+        if (chips[i]) chips[i].hidden = !any;
+      });
+      none.hidden = shown !== 0;
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Edit table {{ table.number }}{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 460px;">
+  <h1 class="h4 fw-bold mb-1">Edit Table {{ table.number }}</h1>
+  <p class="text-muted small mb-4">The table number cannot change, because it is printed inside the QR code.</p>
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            {% if field.field.widget.input_type == "checkbox" %}
+              <div class="form-check">
+                {{ field }}
+                <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              </div>
+            {% else %}
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            {% endif %}
+            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+        <button class="btn btn-danger" type="submit">Save</button>
+        <a class="btn btn-outline-secondary" href="{% url 'restaurants:tables' %}">Cancel</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

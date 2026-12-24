@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Orders - {{ request.restaurant.name }}{% endblock %}
+
+{% block extra_head %}<meta http-equiv="refresh" content="20">{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 760px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h4 fw-bold mb-0">Orders</h1>
+      <small class="text-muted">{{ request.restaurant.name }} &middot; updates every 20 seconds</small>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-danger btn-sm" href="{% url 'orders:kitchen' %}">Kitchen screen</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'restaurants:dashboard' %}">Dashboard</a>
+    </div>
+  </div>
+
+  {% include "orders/_beep.html" %}
+
+  {% for order in active %}
+    {% include "orders/_card.html" %}
+  {% empty %}
+    <div class="alert alert-light border">No open orders right now. New orders show up here by themselves.</div>
+  {% endfor %}
+
+  {% if finished %}
+  <h2 class="h6 text-muted text-uppercase mt-4 mb-2">Finished recently</h2>
+  {% for order in finished %}
+    {% include "orders/_card.html" %}
+  {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

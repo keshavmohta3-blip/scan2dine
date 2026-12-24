@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - {{ restaurant.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .s2d { --ink:#1c2420; --paper:#f3f4f1; --chili:#c8321f; --turmeric:#f2b01e; --leaf:#1f7a4d; --line:#d9dcd5; --mute:#66706a;
+         color: var(--ink); }
+  body { background: var(--paper); }
+  .s2d a { text-decoration: none; }
+  .s2d .who { display:flex; align-items:center; gap:14px; }
+  .s2d .who img, .s2d .who .mono { width:52px; height:52px; border-radius:12px; object-fit:cover; flex:none; }
+  .s2d .who .mono { background: var(--ink); color:#fff; display:grid; place-items:center; font-weight:700; font-size:1.3rem; }
+  .s2d .who h1 { font-size:1.35rem; font-weight:700; margin:0; line-height:1.2; }
+  .s2d .who small { color: var(--mute); }
+  .s2d .quiet { color: var(--mute); font-size:.85rem; border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; }
+  .s2d .quiet:hover { color: var(--ink); border-color: var(--ink); }
+  button.quiet { font: inherit; font-size:.85rem; cursor:pointer; }
+
+  /* the ticket: the one thing that needs attention */
+  .ticket { position:relative; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+            padding:22px 28px; border-radius:6px; color: var(--ink);
+            background: var(--turmeric);
+            -webkit-mask: radial-gradient(circle 9px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+                          radial-gradient(circle 9px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+                    mask: radial-gradient(circle 9px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+                          radial-gradient(circle 9px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat; }
+  .ticket.calm { background:#e4e7e1; }
+  .ticket .big { font-size:1.6rem; font-weight:700; line-height:1.2; font-variant-numeric: tabular-nums; }
+  .ticket .txt { font-size:1.05rem; font-weight:600; }
+  .ticket .sub { font-size:.85rem; opacity:.75; }
+  .ticket .go { background: var(--ink); color:#fff; border-radius:8px; padding:10px 18px; font-weight:600; font-size:.95rem; }
+  .ticket .go:hover { background:#000; color:#fff; }
+  .ticket .pulse { width:12px; height:12px; border-radius:50%; background: var(--chili); display:inline-block; margin-right:10px; vertical-align:middle;
+                   box-shadow:0 0 0 0 rgba(200,50,31,.6); animation: ping 1.8s infinite; }
+  @keyframes ping { 70% { box-shadow:0 0 0 10px rgba(200,50,31,0); } 100% { box-shadow:0 0 0 0 rgba(200,50,31,0); } }
+  @media (prefers-reduced-motion: reduce) { .ticket .pulse { animation:none; } }
+
+  /* today, printed like a till slip */
+  .slip { background:#fff; border-radius:12px; display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .slip > div { padding:18px 20px; border-left:2px dashed var(--line); }
+  .slip > div:first-child { border-left:0; }
+  .slip .n { font-size:1.9rem; font-weight:700; line-height:1.15; font-variant-numeric: tabular-nums; }
+  .slip .l { color: var(--mute); font-size:.85rem; }
+  .slip .s { font-size:.8rem; color: var(--mute); }
+  .slip .ok { color: var(--leaf); font-weight:600; }
+  .slip .warn { color: var(--chili); font-weight:600; }
+  @media (max-width: 575px) {
+    .slip { grid-template-columns: 1fr 1fr; }
+    .slip > div:nth-child(odd) { border-left:0; }
+    .slip > div:nth-child(n+3) { border-top:2px dashed var(--line); }
+  }
+
+  /* tiles */
+  .tiles { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
+  .tile { display:flex; flex-direction:column; gap:10px; padding:16px; border-radius:12px; background:#fff; color: var(--ink);
+          border:1px solid var(--line); min-height:104px; }
+  .tile:hover { border-color: var(--ink); color: var(--ink); }
+  .tile:focus-visible, .ticket .go:focus-visible, .s2d .quiet:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+  .tile svg { width:26px; height:26px; fill:none; stroke: currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .tile b { font-size:1rem; line-height:1.2; }
+  .tile span { font-size:.8rem; color: var(--mute); line-height:1.3; }
+  .tile.main { background: var(--ink); color:#fff; border-color: var(--ink); }
+  .tile.main span { color:#bfc8c2; }
+  .tile.main:hover { background:#000; color:#fff; }
+  .tiles.run { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 575px) { .tiles.run .tile { padding:12px; } .tiles.run .tile span { font-size:.75rem; } }
+  .steps a { color: var(--ink); }
+  .steps a:hover { color: var(--chili); }
+  .h { font-size:1rem; font-weight:700; margin:0 0 10px; }
+
+  /* first steps: a real sequence, so numbered */
+  .steps { background:#fff; border-radius:12px; padding:18px 20px; }
+  .steps ol { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  .steps li { display:flex; align-items:center; gap:12px; }
+  .steps .no { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:.8rem; font-weight:700;
+               background: var(--ink); color:#fff; flex:none; }
+  .steps .done .no { background: var(--leaf); }
+  .steps .done span { color: var(--mute); text-decoration: line-through; }
+
+  /* subscription */
+  .plan { background:#fff; border-radius:12px; padding:16px 20px; }
+  .plan .bar { height:8px; border-radius:99px; background:#e4e7e1; overflow:hidden; margin-top:10px; }
+  .plan .bar i { display:block; height:100%; max-width:100%; background: var(--leaf); border-radius:99px; }
+  .plan.soon .bar i { background: var(--turmeric); }
+  .plan.last .bar i { background: var(--chili); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="s2d container py-4" style="max-width: 960px;">
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div class="who">
+      {% if restaurant.logo %}
+        <img src="{{ restaurant.logo.url }}" alt="{{ restaurant.name }} logo">
+      {% else %}
+        <div class="mono" aria-hidden="true">{{ restaurant.name|slice:":1"|upper }}</div>
+      {% endif %}
+      <div>
+        <h1>{{ restaurant.name }}</h1>
+        <small>{{ restaurant.city }}, signed in as {{ role }}</small>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="quiet" href="{% url 'accounts:password_change' %}">Change password</a>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button class="quiet" type="submit">Log out</button>
+      </form>
+    </div>
+  </div>
+
+  {% if stats.new_orders %}
+  <div class="ticket mb-3">
+    <div>
+      <div class="big"><span class="pulse"></span>{{ stats.new_orders }} new order{{ stats.new_orders|pluralize }} waiting</div>
+      <div class="sub">Accept {{ stats.new_orders|pluralize:"it,them" }} so the kitchen can start.</div>
+    </div>
+    <a class="go" href="{% url 'orders:list' %}">Open orders</a>
+  </div>
+  {% else %}
+  <div class="ticket calm mb-3">
+    <div>
+      <div class="txt">No new orders right now</div>
+      <div class="sub">This page does not refresh by itself. Open the kitchen screen to see orders as they come.</div>
+    </div>
+    <a class="go" href="{% url 'orders:kitchen' %}">Open kitchen</a>
+  </div>
+  {% endif %}
+
+  <div class="slip mb-4">
+    <div>
+      <div class="n">{{ stats.orders_today }}</div>
+      <div class="l">Orders today</div>
+      <div class="s">Cancelled orders not counted</div>
+    </div>
+    {% if role == "Owner" %}
+    <div>
+      <div class="n">&#8377;{{ stats.sales_today|floatformat:"-2" }}</div>
+      <div class="l">Sales today</div>
+      <div class="s">{% if stats.unpaid_today %}<span class="warn">&#8377;{{ stats.unpaid_today|floatformat:"-2" }} not paid yet</span>{% else %}<span class="ok">All paid</span>{% endif %}</div>
+    </div>
+    {% endif %}
+    <div>
+      <div class="n">{{ stats.available }}<span class="l"> of {{ stats.dishes }}</span></div>
+      <div class="l">Dishes on the menu</div>
+      <div class="s">{% if stats.sold_out %}{{ stats.sold_out }} sold out{% else %}All available{% endif %}</div>
+    </div>
+    <div>
+      <div class="n">{{ stats.tables }}</div>
+      <div class="l">Tables</div>
+      <div class="s">{{ stats.categories }} menu categor{{ stats.categories|pluralize:"y,ies" }}</div>
+    </div>
+  </div>
+
+  {% if role == "Owner" %}
+    {% if not stats.categories or not stats.dishes or not stats.tables %}
+    <div class="steps mb-4">
+      <h2 class="h">Get started in 3 steps</h2>
+      <ol>
+        {% for label, done, link in stats.steps %}
+        <li class="{% if done %}done{% endif %}">
+          <span class="no">{% if done %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</span>
+          {% if done %}<span>{{ label }}</span>{% else %}<a href="{% url link %}"><b>{{ label }}</b></a>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+    {% endif %}
+  {% endif %}
+
+  <h2 class="h">Run the day</h2>
+  <div class="tiles run mb-4">
+    <a class="tile main" href="{% url 'orders:list' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+      <b>Orders</b><span>Accept orders and take payment</span>
+    </a>
+    <a class="tile main" href="{% url 'orders:kitchen' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><path d="M8 11V8M12 11V6M16 11V8"/></svg>
+      <b>Kitchen</b><span>What to cook, oldest first</span>
+    </a>
+    <a class="tile" href="{% url 'menu:manage' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>
+      <b>Menu</b><span>Dishes, photos, sold out</span>
+    </a>
+  </div>
+
+  {% if role == "Owner" %}
+  <h2 class="h">Set up and manage</h2>
+  <div class="tiles mb-4">
+    <a class="tile" href="{% url 'orders:report' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+      <b>Sales report</b><span>Days, dishes, cash and UPI</span>
+    </a>
+    <a class="tile" href="{% url 'restaurants:tables' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2v6h-4M14 18h2"/></svg>
+      <b>Tables and QR codes</b><span>Print a QR for each table</span>
+    </a>
+    <a class="tile" href="{% url 'orders:payment_settings' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+      <b>Payments</b><span>Your UPI ID for customers</span>
+    </a>
+    <a class="tile" href="{% url 'restaurants:staff' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18 20a6 6 0 0 0-3-5"/></svg>
+      <b>Staff</b><span>Logins for waiter and kitchen</span>
+    </a>
+    <a class="tile" href="{% url 'restaurants:profile' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M5 12v8h14v-8"/></svg>
+      <b>Restaurant details</b><span>Name, phone, address, logo</span>
+    </a>
+  </div>
+
+  <div class="plan mb-3 {% if subscription.days_left <= 2 %}last{% elif subscription.days_left <= 5 %}soon{% endif %}">
+    <div class="d-flex justify-content-between flex-wrap gap-2">
+      <div><b>Subscription</b> <span class="text-muted">{{ subscription.get_status_display }}</span></div>
+      <div>{{ subscription.days_left }} day{{ subscription.days_left|pluralize }} left, until {{ subscription.end_date|date:"d M Y" }}</div>
+    </div>
+    <div class="bar" role="img" aria-label="{{ subscription.days_left }} days left"><i style="width: {% widthratio subscription.days_left 30 100 %}%"></i></div>
+  </div>
+  {% endif %}
+
+  <p class="small text-muted mb-0">Customers reach you at /restaurant/{{ restaurant.slug }}/...</p>
+</div>
+{% endblock %}

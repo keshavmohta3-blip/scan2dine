@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Sales report - {{ restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 960px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h4 fw-bold mb-0">Sales report</h1>
+      <small class="text-muted">{{ restaurant.name }} &middot; {{ first|date:"d M Y" }}{% if first != last %} to {{ last|date:"d M Y" }}{% endif %}</small>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'restaurants:dashboard' %}">Back to dashboard</a>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 align-items-end mb-4">
+    <a class="btn btn-sm {% if key == 'today' %}btn-danger{% else %}btn-outline-danger{% endif %}" href="{% url 'orders:report' %}">Today</a>
+    <a class="btn btn-sm {% if key == 'yesterday' %}btn-danger{% else %}btn-outline-danger{% endif %}" href="?range=yesterday">Yesterday</a>
+    <a class="btn btn-sm {% if key == 'week' %}btn-danger{% else %}btn-outline-danger{% endif %}" href="?range=week">Last 7 days</a>
+    <a class="btn btn-sm {% if key == 'month' %}btn-danger{% else %}btn-outline-danger{% endif %}" href="?range=month">This month</a>
+    <form class="d-flex flex-wrap gap-2 align-items-end ms-md-3" method="get">
+      <div>
+        <label class="form-label small mb-0" for="from">From</label>
+        <input class="form-control form-control-sm" type="date" id="from" name="from" value="{{ first|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}">
+      </div>
+      <div>
+        <label class="form-label small mb-0" for="to">To</label>
+        <input class="form-control form-control-sm" type="date" id="to" name="to" value="{{ last|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}">
+      </div>
+      <button class="btn btn-sm btn-outline-secondary" type="submit">Show</button>
+    </form>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">Sales</div>
+        <div class="fs-3 fw-bold">&#8377;{{ totals.sales|floatformat:"-2" }}</div>
+        <div class="small text-muted">{{ totals.count }} order{{ totals.count|pluralize }}</div>
+      </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">Received (paid)</div>
+        <div class="fs-3 fw-bold">&#8377;{{ totals.paid|floatformat:"-2" }}</div>
+        <div class="small text-muted">&#8377;{{ totals.unpaid|floatformat:"-2" }} not paid yet</div>
+      </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">Cash / UPI</div>
+        <div class="fs-5 fw-bold">&#8377;{{ totals.cash|floatformat:"-2" }} / &#8377;{{ totals.upi|floatformat:"-2" }}</div>
+        <div class="small text-muted">by payment method chosen</div>
+      </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">Average order</div>
+        <div class="fs-3 fw-bold">&#8377;{{ totals.average|floatformat:"-2" }}</div>
+        <div class="small text-muted">{{ totals.cancelled }} cancelled (not counted)</div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white fw-semibold">Day by day</div>
+        <ul class="list-group list-group-flush">
+          {% for d in days %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span>{{ d.day|date:"D, d M" }} <span class="text-muted small">&middot; {{ d.count }} order{{ d.count|pluralize }}</span></span>
+            <strong>&#8377;{{ d.sales|floatformat:"-2" }}</strong>
+          </li>
+          {% empty %}<li class="list-group-item text-muted">No orders in these dates.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white fw-semibold">Best selling dishes</div>
+        <ul class="list-group list-group-flush">
+          {% for dish in top_dishes %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span>{{ dish.name }} <span class="text-muted small">&times; {{ dish.qty }}</span></span>
+            <span>&#8377;{{ dish.amount|floatformat:"-2" }}</span>
+          </li>
+          {% empty %}<li class="list-group-item text-muted">Nothing sold in these dates.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-semibold">Orders{% if recent|length == 100 %} <span class="text-muted small fw-normal">(latest 100 shown)</span>{% endif %}</div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>#</th><th>Time</th><th>Where</th><th>Items</th><th>Status</th><th>Payment</th><th class="text-end">Total</th></tr></thead>
+        <tbody>
+          {% for o in recent %}
+          <tr>
+            <td>{{ o.order_number }}</td>
+            <td class="text-nowrap">{{ o.created_at|date:"d M, h:i A" }}</td>
+            <td>{% if o.table_number %}Table {{ o.table_number }}{% else %}{{ o.get_mode_display }}{% endif %}</td>
+            <td class="small">{% for i in o.items.all %}{{ i.name }} &times;{{ i.quantity }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td>{{ o.get_status_display }}</td>
+            <td>{{ o.get_payment_method_display }} &middot; {{ o.get_payment_status_display }}</td>
+            <td class="text-end">&#8377;{{ o.total|floatformat:"-2" }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="7" class="text-muted">No orders in these dates.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

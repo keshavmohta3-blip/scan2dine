@@ -1,0 +1,55 @@
+<article class="card border-0 shadow-sm mb-3" id="order-{{ order.pk }}">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+      <div>
+        <span class="fs-5 fw-bold">#{{ order.order_number }}</span>
+        <span class="badge text-bg-dark ms-1">{{ order.place_text }}</span>
+      </div>
+      <div class="text-end">
+        <span class="badge {% if order.status == 'new' %}text-bg-danger{% elif order.status == 'ready' %}text-bg-success{% elif order.status == 'cancelled' %}text-bg-secondary{% elif order.status == 'completed' %}text-bg-light border{% else %}text-bg-warning{% endif %}">{{ order.get_status_display }}</span>
+        <div class="small text-muted">{{ order.created_at|date:"h:i A" }} &middot; {{ order.created_at|timesince }} ago</div>
+      </div>
+    </div>
+    <ul class="list-unstyled mb-2">
+      {% for item in order.items.all %}
+      <li class="d-flex align-items-center gap-2 {% if big %}fs-5{% endif %}">
+        {% include "menu/_veg_mark.html" with food_type=item.food_type %}
+        <span class="fw-semibold">{{ item.quantity }} &times;</span> {{ item.name }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if order.note %}<div class="alert alert-warning py-1 px-2 small mb-2">Note: {{ order.note }}</div>{% endif %}
+    <div class="mb-2">
+      <span class="badge {% if order.is_paid %}text-bg-success{% else %}text-bg-warning{% endif %}">{{ order.get_payment_method_display }} &middot; {{ order.get_payment_status_display }}</span>
+    </div>
+    <div class="small text-muted mb-2">
+      {{ order.customer_name }}{% if order.customer_phone %} &middot; {{ order.customer_phone }}{% endif %}
+      &middot; Total &#8377;{{ order.total|floatformat:"-2" }}
+    </div>
+    {% if order.next_status %}
+    <div class="d-flex flex-wrap gap-2">
+      <form method="post" action="{% url 'orders:set_status' order.pk %}"
+            {% if order.next_status == 'completed' and not order.is_paid %}onsubmit="return confirm('Order #{{ order.order_number }} is not paid yet. Complete anyway?');"{% endif %}>
+        {% csrf_token %}
+        <input type="hidden" name="to" value="{{ order.next_status }}">
+        <input type="hidden" name="back" value="{{ back }}">
+        <button class="btn btn-danger {% if big %}btn-lg{% endif %}" type="submit">{{ order.next_label }}</button>
+      </form>
+      {% if not order.is_paid %}
+      <form method="post" action="{% url 'orders:mark_paid' order.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="back" value="{{ back }}">
+        <button class="btn btn-success {% if big %}btn-lg{% endif %}" type="submit">Mark paid</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'orders:set_status' order.pk %}"
+            onsubmit="return confirm('Cancel order #{{ order.order_number }}?');">
+        {% csrf_token %}
+        <input type="hidden" name="to" value="cancelled">
+        <input type="hidden" name="back" value="{{ back }}">
+        <button class="btn btn-outline-secondary {% if big %}btn-lg{% endif %}" type="submit">Cancel</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</article>

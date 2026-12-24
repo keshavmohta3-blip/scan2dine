@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Scan2Dine - QR Ordering for Restaurants{% endblock %}
+
+{% block content %}
+<div class="container min-vh-100 d-flex flex-column justify-content-center align-items-center text-center">
+  <h1 class="display-4 fw-bold text-danger">Scan2Dine</h1>
+  <p class="lead text-muted">Scan. Order. Enjoy.</p>
+  <div class="d-flex gap-2 flex-wrap justify-content-center">
+    {% if user.is_authenticated %}
+      <a class="btn btn-danger btn-lg" href="{% url 'restaurants:dashboard' %}">Go to dashboard</a>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button class="btn btn-outline-secondary btn-lg" type="submit">Log out</button>
+      </form>
+    {% else %}
+      <a class="btn btn-danger btn-lg" href="{% url 'restaurants:register' %}">Register your restaurant</a>
+      <a class="btn btn-outline-danger btn-lg" href="{% url 'accounts:login' %}">Log in</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

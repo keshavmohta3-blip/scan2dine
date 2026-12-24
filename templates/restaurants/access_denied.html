@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}No access - Scan2Dine{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center" style="max-width: 520px;">
+  <h1 class="h3 fw-bold text-danger">Scan2Dine</h1>
+  <div class="card shadow-sm border-0 mt-4">
+    <div class="card-body p-4">
+      {% if reason == "expired" %}
+        <h2 class="h5">Your subscription has ended</h2>
+        <p class="text-muted">Please contact Scan2Dine support to renew and continue.</p>
+      {% elif reason == "inactive" %}
+        <h2 class="h5">This restaurant is switched off</h2>
+        <p class="text-muted">Please contact Scan2Dine support.</p>
+      {% elif reason == "owner_only" %}
+        <h2 class="h5">Only the restaurant owner can do this</h2>
+        <p class="text-muted">Please ask the owner of your restaurant.</p>
+      {% else %}
+        <h2 class="h5">This account is not linked to a restaurant</h2>
+        <p class="text-muted">
+          {% if user.is_staff %}Platform admins use the <a href="/admin/">admin site</a>.{% else %}Please register your restaurant or contact support.{% endif %}
+        </p>
+      {% endif %}
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button class="btn btn-outline-secondary" type="submit">Log out</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

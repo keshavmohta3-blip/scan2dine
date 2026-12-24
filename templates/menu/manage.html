@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Menu - {{ request.restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h1 class="h4 fw-bold mb-0">Menu</h1>
+      <small class="text-muted">{{ request.restaurant.name }}</small>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if is_owner %}
+        <a class="btn btn-danger btn-sm" href="{% url 'menu:item_add' %}">Add dish</a>
+        <a class="btn btn-outline-danger btn-sm" href="{% url 'menu:category_add' %}">Add category</a>
+      {% endif %}
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'restaurants:dashboard' %}">Back to dashboard</a>
+    </div>
+  </div>
+
+  {% if not is_owner %}
+    <div class="alert alert-light border small">You can mark dishes as available or unavailable. Only the owner can change the menu.</div>
+  {% endif %}
+
+  {% for category in categories %}
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <span class="fw-semibold">{{ category.name }}</span>
+        {% if not category.is_active %}<span class="badge text-bg-secondary ms-1">Hidden from customers</span>{% endif %}
+      </div>
+      {% if is_owner %}
+      <div class="d-flex flex-wrap gap-1">
+        <a class="btn btn-sm btn-outline-danger" href="{% url 'menu:item_add' %}?category={{ category.pk }}">Add dish</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'menu:category_edit' category.pk %}">Edit</a>
+        <form method="post" action="{% url 'menu:category_delete' category.pk %}"
+              onsubmit="return confirm('Delete the category {{ category.name|escapejs }}?');">
+          {% csrf_token %}
+          <button class="btn btn-sm btn-outline-secondary" type="submit">Delete</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    <ul class="list-group list-group-flush">
+      {% for item in category.items.all %}
+      <li class="list-group-item d-flex gap-3 align-items-center flex-wrap {% if not item.is_available %}bg-light{% endif %}">
+        {% if item.image %}
+          <img src="{{ item.image.url }}" alt="" width="56" height="56" class="rounded flex-none" style="object-fit:cover;">
+        {% else %}
+          <div class="rounded bg-light border flex-none" style="width:56px;height:56px;"></div>
+        {% endif %}
+        <div class="flex-grow-1" style="min-width: 160px;">
+          <div class="d-flex align-items-center gap-2">
+            {% include "menu/_veg_mark.html" with food_type=item.food_type %}
+            <span class="fw-semibold {% if not item.is_available %}text-muted{% endif %}">{{ item.name }}</span>
+          </div>
+          <div class="small text-muted">&#8377;{{ item.price|floatformat:"-2" }}{% if item.description %} &middot; {{ item.description|truncatechars:60 }}{% endif %}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-1 align-items-center">
+          <form method="post" action="{% url 'menu:item_toggle' item.pk %}">
+            {% csrf_token %}
+            {% if item.is_available %}
+              <button class="btn btn-sm btn-success" type="submit" title="Click to mark as sold out">Available</button>
+            {% else %}
+              <button class="btn btn-sm btn-secondary" type="submit" title="Click to make available again">Unavailable</button>
+            {% endif %}
+          </form>
+          {% if is_owner %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'menu:item_edit' item.pk %}">Edit</a>
+            <form method="post" action="{% url 'menu:item_delete' item.pk %}"
+                  onsubmit="return confirm('Delete {{ item.name|escapejs }}?');">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-secondary" type="submit">Delete</button>
+            </form>
+          {% endif %}
+        </div>
+      </li>
+      {% empty %}
+      <li class="list-group-item text-muted small">No dishes in this category yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% empty %}
+  <div class="alert alert-light border">
+    Your menu is empty.{% if is_owner %} Start by adding a category such as Starters, then add dishes to it.{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

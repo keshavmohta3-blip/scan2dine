@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Order #{{ order.order_number }} - {{ order.restaurant.name }}{% endblock %}
+
+{% block extra_head %}{% if refresh %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container pt-4 pb-5" style="max-width: 560px;">
+  <div class="text-center mb-3">
+    <h1 class="h4 fw-bold mb-1">{{ order.restaurant.name }}</h1>
+    <p class="text-muted mb-0">Order #{{ order.order_number }} &middot; {{ order.place_text }}</p>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body text-center">
+      {% if order.status == "cancelled" %}
+        <span class="badge text-bg-secondary fs-6">Cancelled</span>
+        <p class="mb-0 mt-2 text-muted">This order was cancelled. Please ask our staff if you have questions.</p>
+      {% else %}
+        <span class="badge text-bg-danger fs-6">{{ order.get_status_display }}</span>
+        <p class="mb-0 mt-2 text-muted">
+          {% if order.status == "new" %}We got your order. The restaurant will confirm it soon.
+          {% elif order.status == "accepted" %}The restaurant accepted your order.
+          {% elif order.status == "preparing" %}Your food is being prepared.
+          {% elif order.status == "ready" %}Your order is ready.
+          {% else %}Enjoy your meal. Thank you!{% endif %}
+        </p>
+        <ol class="list-inline mt-3 mb-0 small">
+          {% for label, current in steps %}
+            <li class="list-inline-item {% if current %}fw-bold text-danger{% else %}text-muted{% endif %}">{{ label }}</li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if show_upi %}
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body text-center">
+      <p class="fw-semibold mb-2">Pay &#8377;{{ order.total|floatformat:"-2" }} by UPI</p>
+      <a class="btn btn-danger w-100 mb-2" href="{{ upi_link }}">Open my UPI app</a>
+      <p class="small text-muted mb-0">Or pay to this UPI ID: <strong class="user-select-all">{{ upi_id }}</strong><br>
+      After paying, the restaurant confirms your payment here. If the app does not open, pay at the counter.</p>
+    </div>
+  </div>
+  {% elif order.is_paid %}
+  <div class="alert alert-success py-2 text-center">Paid by {{ order.get_payment_method_display }}. Thank you!</div>
+  {% endif %}
+
+  <div class="card border-0 shadow-sm">
+    <ul class="list-group list-group-flush">
+      {% for item in items %}
+      <li class="list-group-item d-flex justify-content-between gap-2">
+        <span>{% include "menu/_veg_mark.html" with food_type=item.food_type %} {{ item.quantity }} &times; {{ item.name }}</span>
+        <span>&#8377;{{ item.line_total|floatformat:"-2" }}</span>
+      </li>
+      {% endfor %}
+      <li class="list-group-item d-flex justify-content-between fw-bold">
+        <span>Total</span><span>&#8377;{{ order.total|floatformat:"-2" }}</span>
+      </li>
+    </ul>
+  </div>
+  {% if order.note %}<p class="small text-muted mt-3 mb-0">Your note: {{ order.note }}</p>{% endif %}
+  <p class="small text-muted mt-3 text-center">{% if order.payment_method == "cash" and not order.is_paid %}Please pay cash at the counter. {% endif %}This page updates by itself.</p>
+</div>
+{% endblock %}

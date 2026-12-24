@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Platform overview - Scan2Dine{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 960px;">
+  {% include "superadmin/_nav.html" with heading="Platform overview" active="overview" %}
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><a class="text-decoration-none text-reset" href="{% url 'superadmin:restaurants' %}">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">Restaurants</div><div class="fs-3 fw-bold">{{ counts.total }}</div>
+        <div class="small text-muted">{{ counts.new_week }} new this week</div></div></div></a></div>
+    <div class="col-6 col-md-3"><a class="text-decoration-none text-reset" href="{% url 'superadmin:restaurants' %}?state=active">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">Paying</div><div class="fs-3 fw-bold">{{ counts.paying }}</div>
+        <div class="small text-muted">on a paid plan</div></div></div></a></div>
+    <div class="col-6 col-md-3"><a class="text-decoration-none text-reset" href="{% url 'superadmin:restaurants' %}?state=trial">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">On free trial</div><div class="fs-3 fw-bold">{{ counts.trials }}</div>
+        <div class="small text-muted">chances to convert</div></div></div></a></div>
+    <div class="col-6 col-md-3"><a class="text-decoration-none text-reset" href="{% url 'superadmin:restaurants' %}?state=expired">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small">Expired</div><div class="fs-3 fw-bold">{{ counts.expired }}</div>
+        <div class="small text-muted">{{ counts.suspended }} suspended</div></div></div></a></div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+      <div class="text-muted small">Money received this month</div><div class="fs-3 fw-bold">&#8377;{{ revenue_month|floatformat:"-2" }}</div>
+      <div class="small text-muted">&#8377;{{ revenue_total|floatformat:"-2" }} in total</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+      <div class="text-muted small">Orders today</div><div class="fs-3 fw-bold">{{ orders_today }}</div>
+      <div class="small text-muted">all restaurants</div></div></div></div>
+    <div class="col-12 col-md-6"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+      <div class="text-muted small">Sales today (restaurants' customers)</div><div class="fs-3 fw-bold">&#8377;{{ sales_today|floatformat:"-2" }}</div>
+      <div class="small text-muted">This is your restaurants' money, not yours.</div></div></div></div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-semibold">Ending in {{ soon_days }} days or less</div>
+    <ul class="list-group list-group-flush">
+      {% for r in soon %}
+      <li class="list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <a href="{% url 'superadmin:detail' r.pk %}" class="fw-semibold text-decoration-none">{{ r.name }}</a>
+        <span class="text-muted small">{{ r.subscription.get_status_display }} &middot; {{ r.subscription.days_left }} day{{ r.subscription.days_left|pluralize }} left (until {{ r.subscription.end_date|date:"d M" }})</span>
+      </li>
+      {% empty %}
+      <li class="list-group-item text-muted">Nobody is about to expire.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

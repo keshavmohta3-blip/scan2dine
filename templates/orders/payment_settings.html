@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Payments - {{ request.restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 520px;">
+  <h1 class="h4 fw-bold mb-3">Payments</h1>
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+      <p class="text-muted small">Customers can always pay cash. Add your UPI ID to let them pay by UPI too.
+        Money goes straight to your own account. You confirm each payment with <strong>Mark paid</strong> after you see it in your UPI app.</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.upi_id.id_for_label }}">{{ form.upi_id.label }}</label>
+          {{ form.upi_id }}
+          <div class="form-text">{{ form.upi_id.help_text }}</div>
+          {% for error in form.upi_id.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <button class="btn btn-danger" type="submit">Save</button>
+        <a class="btn btn-outline-secondary" href="{% url 'restaurants:dashboard' %}">Back to dashboard</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

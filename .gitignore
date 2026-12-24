@@ -1,0 +1,12 @@
+venv/
+.env
+db.sqlite3
+__pycache__/
+*.pyc
+media/
+staticfiles/
+.vscode/
+.idea/
+Scan2Dine-Phase3.ps1
+
+staticfiles/

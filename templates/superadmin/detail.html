@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ restaurant.name }} - Scan2Dine platform{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 960px;">
+  {% include "superadmin/_nav.html" with heading=restaurant.name active="restaurants" %}
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <h2 class="h6 text-muted">Restaurant</h2>
+        <p class="mb-1"><span class="badge {% if state == 'active' %}text-bg-success{% elif state == 'trial' %}text-bg-info{% elif state == 'expired' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ state|capfirst }}</span></p>
+        <p class="mb-1">{{ restaurant.address }}, {{ restaurant.city }}</p>
+        <p class="mb-1">Phone: <a href="tel:+91{{ restaurant.phone }}">{{ restaurant.phone }}</a>
+          &middot; <a href="https://wa.me/91{{ restaurant.phone }}" target="_blank" rel="noopener">WhatsApp</a></p>
+        {% for m in members %}<p class="mb-1 small text-muted">{{ m.get_role_display }}: {{ m.user.email }}</p>{% endfor %}
+        <p class="mb-0 small text-muted">Joined {{ restaurant.created_at|date:"d M Y" }} &middot; link name: {{ restaurant.slug }}</p>
+        <hr>
+        <div class="small text-muted">{{ dishes }} dish{{ dishes|pluralize:"es" }} &middot; {{ tables }} table{{ tables|pluralize }} &middot; {{ stats.orders }} order{{ stats.orders|pluralize }}
+          {% if stats.last %}&middot; last order {{ stats.last|date:"d M, h:i A" }}{% endif %}</div>
+      </div></div>
+    </div>
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <h2 class="h6 text-muted">Subscription</h2>
+        {% if restaurant.subscription %}
+          <p class="fs-5 fw-semibold mb-1">{{ restaurant.subscription.get_plan_display }} &middot; {{ restaurant.subscription.get_status_display }}</p>
+          <p class="mb-3 text-muted">Until {{ restaurant.subscription.end_date|date:"d M Y" }}
+            ({% if restaurant.subscription.is_valid %}{{ restaurant.subscription.days_left }} day{{ restaurant.subscription.days_left|pluralize }} left{% else %}ended{% endif %})</p>
+        {% else %}<p class="text-muted">No subscription yet.</p>{% endif %}
+        <form method="post" action="{% url 'superadmin:toggle' restaurant.pk %}"
+              onsubmit="return confirm('{% if restaurant.is_active %}Suspend{% else %}Activate{% endif %} {{ restaurant.name|escapejs }}?');">
+          {% csrf_token %}
+          {% if restaurant.is_active %}
+            <button class="btn btn-outline-secondary btn-sm" type="submit">Suspend restaurant</button>
+            <span class="small text-muted ms-1">Customers and staff are blocked at once.</span>
+          {% else %}
+            <button class="btn btn-success btn-sm" type="submit">Activate restaurant</button>
+          {% endif %}
+        </form>
+      </div></div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <h2 class="h6">Record a payment received</h2>
+        <p class="small text-muted">Adds days to the plan and makes it Active. Days are added after the current end date, or from today if it already ended.</p>
+        <form method="post" action="{% url 'superadmin:payment' restaurant.pk %}">
+          {% csrf_token %}
+          {% for f in payment_form %}
+          <div class="mb-2"><label class="form-label small" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>
+          {% endfor %}
+          <button class="btn btn-danger btn-sm" type="submit">Save payment</button>
+        </form>
+      </div></div>
+    </div>
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <h2 class="h6">Give free days</h2>
+        <p class="small text-muted">For trial extensions or a goodwill gift. No payment is recorded.</p>
+        <form method="post" action="{% url 'superadmin:free_days' restaurant.pk %}">
+          {% csrf_token %}
+          {% for f in days_form %}
+          <div class="mb-2"><label class="form-label small" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>
+          {% endfor %}
+          <button class="btn btn-outline-danger btn-sm" type="submit">Add free days</button>
+        </form>
+      </div></div>
+    </div>
+
+    <div class="col-12">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-semibold">Payments received</div>
+        <ul class="list-group list-group-flush">
+          {% for p in payments %}
+          <li class="list-group-item d-flex justify-content-between gap-2 flex-wrap">
+            <span>&#8377;{{ p.amount|floatformat:"-2" }} for {{ p.days_added }} days{% if p.note %} <span class="text-muted">&middot; {{ p.note }}</span>{% endif %}</span>
+            <span class="text-muted small">{{ p.paid_on|date:"d M Y" }}</span>
+          </li>
+          {% empty %}<li class="list-group-item text-muted">No payment recorded yet.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
