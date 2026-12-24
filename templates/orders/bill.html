@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ invoice }} - {{ restaurant.name }}</title>
+<style>
+  body { font: 13px/1.4 "Courier New", monospace; color: #000; background: #eee; margin: 0; padding: 12px; }
+  .slip { width: 80mm; max-width: 100%; margin: 0 auto; background: #fff; padding: 10px; }
+  h1 { font-size: 16px; margin: 0; text-align: center; }
+  .c { text-align: center; }
+  .r { text-align: right; }
+  hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; border-bottom: 1px dashed #000; }
+  td, th { padding: 2px 0; vertical-align: top; }
+  .tot td { font-weight: bold; font-size: 15px; border-top: 1px dashed #000; padding-top: 4px; }
+  .bar { text-align: center; margin: 0 auto 10px; width: 80mm; max-width: 100%; }
+  .bar button, .bar a { font: 14px sans-serif; padding: 8px 14px; margin: 0 4px; cursor: pointer; }
+  @media print { body { background: #fff; padding: 0; } .bar { display: none; } .slip { width: auto; padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button type="button" onclick="window.print()">Print</button>
+  <a href="javascript:window.close()">Close</a>
+</div>
+<div class="slip">
+  <h1>{{ restaurant.name }}</h1>
+  <div class="c">{{ restaurant.address }}, {{ restaurant.city }}<br>Ph: {{ restaurant.phone }}</div>
+  {% if restaurant.gstin %}<div class="c">GSTIN: {{ restaurant.gstin }}</div>{% endif %}
+  <hr>
+  <div class="c"><strong>{% if is_tax_invoice %}TAX INVOICE{% else %}BILL{% endif %}</strong></div>
+  <div>No: {{ invoice }}</div>
+  <div>Date: {{ order.created_at|date:"d M Y, h:i A" }}</div>
+  <div>{{ order.place_text }} &middot; {{ order.customer_name }}</div>
+  <hr>
+  <table>
+    <thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amt</th></tr></thead>
+    <tbody>
+    {% for item in order.items.all %}
+      <tr><td>{{ item.name }}</td><td class="r">{{ item.quantity }}</td><td class="r">{{ item.price|floatformat:"2" }}</td><td class="r">{{ item.line_total|floatformat:"2" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <hr>
+  <table>
+    {% if gst %}
+      <tr><td>Taxable value</td><td class="r">{{ gst.taxable|floatformat:"2" }}</td></tr>
+      <tr><td>CGST {{ gst.half_rate|floatformat:"-1" }}%</td><td class="r">{{ gst.cgst|floatformat:"2" }}</td></tr>
+      <tr><td>SGST {{ gst.half_rate|floatformat:"-1" }}%</td><td class="r">{{ gst.sgst|floatformat:"2" }}</td></tr>
+    {% endif %}
+    <tr class="tot"><td>TOTAL</td><td class="r">&#8377;{{ order.total|floatformat:"2" }}</td></tr>
+  </table>
+  <div>{% if gst %}(Prices include GST){% endif %}</div>
+  <div>Paid by: {{ order.get_payment_method_display }} &middot; {{ order.get_payment_status_display }}</div>
+  <hr>
+  <div class="c">Thank you! Visit again.</div>
+</div>
+</body>
+</html>

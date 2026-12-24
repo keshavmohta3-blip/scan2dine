@@ -2,13 +2,16 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MinValueValidator, RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
 
 # 10-digit Indian mobile number, starts with 6, 7, 8 or 9
 phone_validator = RegexValidator(r"^[6-9]\d{9}$", "Enter a valid 10-digit Indian mobile number.")
+
+
+gstin_validator = RegexValidator(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$", "Enter a valid 15 character GSTIN.")
 
 
 class Restaurant(models.Model):
@@ -22,6 +25,8 @@ class Restaurant(models.Model):
     city = models.CharField(max_length=80, default="Delhi")
     phone = models.CharField(max_length=10, validators=[phone_validator])
     email = models.EmailField(blank=True)
+    gstin = models.CharField(max_length=15, blank=True, validators=[gstin_validator])
+    gst_rate = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal("0"), validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("28"))])
     is_active = models.BooleanField(default=True)  # you can switch a restaurant off
     created_at = models.DateTimeField(auto_now_add=True)
 

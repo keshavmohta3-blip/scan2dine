@@ -31,7 +31,7 @@
               <input class="form-control" type="file" name="logo" id="{{ field.id_for_label }}" accept="image/*">
               <div class="form-text">JPG, PNG or WEBP. Choose a file only if you want to change it.</div>
             {% else %}
-              {{ field }}
+              {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
             {% endif %}
             {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
           </div>
