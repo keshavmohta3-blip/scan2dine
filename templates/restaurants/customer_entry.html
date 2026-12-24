@@ -48,7 +48,7 @@
   {% if categories %}
   <div class="menu-bar">
     <input id="menu-search" type="search" class="form-control mb-2" placeholder="Search dishes"
-           aria-label="Search the menu" autocomplete="off">
+           aria-label="Search the menu" autocomplete="off"><div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="veg-only"><label class="form-check-label" for="veg-only">Veg only</label></div>
     <nav class="chips" aria-label="Menu categories">
       {% for category in categories %}
         <a class="btn btn-sm btn-outline-danger rounded-pill" href="#cat-{{ category.pk }}">{{ category.name }}</a>
@@ -85,7 +85,7 @@
   </section>
   {% endfor %}
 
-  <p id="no-results" class="text-center text-muted mt-4" hidden>No dishes match your search.</p>
+  <p id="no-results" class="text-center text-muted mt-4" hidden>No dishes match your search or filter.</p>
   {% else %}
   <div class="card border-0 shadow-sm text-center mt-3">
     <div class="card-body p-4">
@@ -275,12 +275,12 @@
     var items = document.querySelectorAll(".menu-item");
     var sections = document.querySelectorAll(".menu-category");
     var chips = document.querySelectorAll(".chips a");
-    var none = document.getElementById("no-results");
+    var none = document.getElementById("no-results"); var vegOnly = document.getElementById("veg-only"); vegOnly.addEventListener("change", function () { box.dispatchEvent(new Event("input")); });
     box.addEventListener("input", function () {
       var q = box.value.trim().toLowerCase();
       var shown = 0;
       items.forEach(function (el) {
-        var match = el.dataset.search.indexOf(q) !== -1;
+        var match = el.dataset.search.indexOf(q) !== -1 && (!vegOnly.checked || el.dataset.veg === "veg");
         el.hidden = !match;
         if (match) shown++;
       });
