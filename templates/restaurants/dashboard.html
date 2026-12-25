@@ -78,6 +78,19 @@
   .steps .done .no { background: var(--leaf); }
   .steps .done span { color: var(--mute); text-decoration: line-through; }
 
+  /* today by the hour, and against last week */
+  .trend { background:#fff; border-radius:12px; padding:18px 20px; }
+  .trend .bars { display:flex; align-items:flex-end; gap:4px; height:130px; }
+  .trend .col { flex:1 1 0; min-width:0; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; }
+  .trend .col i { display:block; width:100%; max-width:26px; min-height:3px; border-radius:4px 4px 0 0; background:#d9dcd5; }
+  .trend .col.has i { background: var(--leaf); }
+  .trend .col.now i { background: var(--turmeric); }
+  .trend .v { font-size:.7rem; font-weight:600; height:1em; line-height:1; font-variant-numeric: tabular-nums; }
+  .trend .t { font-size:.68rem; color: var(--mute); line-height:1; }
+  .trend .vs { display:flex; flex-wrap:wrap; gap:8px 28px; margin-top:14px; padding-top:12px; border-top:2px dashed var(--line); font-size:.9rem; }
+  .trend .up { color: var(--leaf); font-weight:600; }
+  .trend .down { color: var(--chili); font-weight:600; }
+
   /* subscription */
   .plan { background:#fff; border-radius:12px; padding:16px 20px; }
   .plan .bar { height:8px; border-radius:99px; background:#e4e7e1; overflow:hidden; margin-top:10px; }
@@ -155,6 +168,37 @@
   </div>
 
   {% if role == "Owner" %}
+    <div class="trend mb-4">
+      <div class="d-flex justify-content-between flex-wrap gap-1 mb-3">
+        <h2 class="h mb-0">Orders by the hour, today</h2>
+        {% if trend.peak %}<small class="text-muted">Busiest: {{ trend.peak.label }} ({{ trend.peak.count }} order{{ trend.peak.count|pluralize }})</small>{% endif %}
+      </div>
+      {% if trend.peak %}
+      <div class="bars" role="img" aria-label="Orders per hour today. Busiest hour {{ trend.peak.label }} with {{ trend.peak.count }} orders.">
+        {% for b in trend.bars %}
+        <div class="col{% if b.count %} has{% endif %}{% if b.now %} now{% endif %}" title="{{ b.label }}m: {{ b.count }} order{{ b.count|pluralize }}">
+          <span class="v">{% if b.count %}{{ b.count }}{% endif %}</span>
+          <i style="height: {{ b.height }}%"></i>
+          <span class="t">{{ b.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-muted small mb-0">No orders yet today. The chart fills in as orders come.</p>
+      {% endif %}
+      <div class="vs">
+        <div>Orders <b>{{ trend.orders_now }}</b>
+          {% if trend.orders_pct is None %}<span class="text-muted">(none by this time last {{ trend.weekday }})</span>
+          {% else %}<span class="{% if trend.orders_pct >= 0 %}up{% else %}down{% endif %}">{% if trend.orders_pct >= 0 %}up{% else %}down{% endif %} {{ trend.orders_pct|cut:"-" }}%</span> <span class="text-muted">(was {{ trend.orders_before }})</span>{% endif %}
+        </div>
+        <div>Sales <b>&#8377;{{ trend.sales_now|floatformat:"-2" }}</b>
+          {% if trend.sales_pct is None %}<span class="text-muted">(none by this time last {{ trend.weekday }})</span>
+          {% else %}<span class="{% if trend.sales_pct >= 0 %}up{% else %}down{% endif %}">{% if trend.sales_pct >= 0 %}up{% else %}down{% endif %} {{ trend.sales_pct|cut:"-" }}%</span> <span class="text-muted">(was &#8377;{{ trend.sales_before|floatformat:"-2" }})</span>{% endif %}
+        </div>
+        <small class="text-muted w-100">Compared with last {{ trend.weekday }} up to this time of day.</small>
+      </div>
+    </div>
+
     {% if not stats.categories or not stats.dishes or not stats.tables %}
     <div class="steps mb-4">
       <h2 class="h">Get started in 3 steps</h2>

@@ -5,6 +5,7 @@ from django.shortcuts import redirect, render
 from .decorators import restaurant_required
 from .forms import RestaurantRegistrationForm
 from .stats import dashboard_stats
+from .trend import trend
 
 
 def register(request):
@@ -23,13 +24,15 @@ def register(request):
 @restaurant_required
 def dashboard(request):
     # Only request.restaurant is used here, never an id from the browser.
+    role = request.membership.get_role_display()
     return render(
         request,
         "restaurants/dashboard.html",
         {
             "restaurant": request.restaurant,
             "subscription": request.restaurant.subscription,
-            "role": request.membership.get_role_display(),
+            "role": role,
             "stats": dashboard_stats(request.restaurant),
+            "trend": trend(request.restaurant) if role == "Owner" else None,  # sales figures are owner-only
         },
     )
