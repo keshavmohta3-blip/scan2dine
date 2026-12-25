@@ -193,6 +193,10 @@
   {% if role == "Owner" %}
   <h2 class="h">Set up and manage</h2>
   <div class="tiles mb-4">
+    <a class="tile" href="{% url 'orders:day_close' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <b>Close the day</b><span>Count cash and save the day</span>
+    </a>
     <a class="tile" href="{% url 'orders:report' %}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
       <b>Sales report</b><span>Days, dishes, cash and UPI</span>

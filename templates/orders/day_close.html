@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Close the day - {{ request.restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 640px;">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h4 fw-bold mb-0">Close the day</h1>
+      <small class="text-muted">{{ today|date:"l, j F Y" }}</small>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'restaurants:dashboard' %}">Dashboard</a>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h2 class="h6 fw-bold mb-3">{% if closed %}Saved when you closed the day{% else %}Today so far{% endif %}</h2>
+      <table class="table table-sm mb-0">
+        <tr><td>Orders</td><td class="text-end">{{ n.orders_count }}</td></tr>
+        <tr><td>Sales</td><td class="text-end">&#8377;{{ n.sales|floatformat:"-2" }}</td></tr>
+        <tr><td>UPI received</td><td class="text-end">&#8377;{{ n.upi_received|floatformat:"-2" }}</td></tr>
+        <tr class="fw-bold"><td>Cash that should be in the drawer</td><td class="text-end">&#8377;{{ n.cash_expected|floatformat:"-2" }}</td></tr>
+        {% if n.unpaid_count %}
+        <tr class="text-danger"><td>Not paid yet ({{ n.unpaid_count }} order{{ n.unpaid_count|pluralize }})</td><td class="text-end">&#8377;{{ n.unpaid_total|floatformat:"-2" }}</td></tr>
+        {% endif %}
+      </table>
+    </div>
+  </div>
+
+  {% if closed %}
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <div class="d-flex justify-content-between"><span>Cash counted</span><b>&#8377;{{ closed.cash_counted|floatformat:"-2" }}</b></div>
+      <div class="mt-2">
+        {% if closed.difference == 0 %}<span class="badge text-bg-success">Cash matches</span>
+        {% elif closed.difference < 0 %}<span class="badge text-bg-danger">Short by &#8377;{{ closed.difference|cut:"-"|floatformat:"-2" }}</span>
+        {% else %}<span class="badge text-bg-warning">Over by &#8377;{{ closed.difference|floatformat:"-2" }}</span>{% endif %}
+      </div>
+      {% if closed.note %}<p class="small mt-2 mb-0">Note: {{ closed.note }}</p>{% endif %}
+      <p class="small text-muted mt-2 mb-0">Closed at {{ closed.closed_at|date:"h:i A" }}{% if closed.closed_by %} by {{ closed.closed_by.get_full_name|default:closed.closed_by.email }}{% endif %}. Orders after this time are not in these numbers.</p>
+    </div>
+  </div>
+  {% else %}
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      {% if n.unpaid_count %}
+      <div class="alert alert-warning py-2 small">{{ n.unpaid_count }} order{{ n.unpaid_count|pluralize }} (&#8377;{{ n.unpaid_total|floatformat:"-2" }}) not paid yet. Collect the money or cancel them first. You can still close the day.</div>
+      {% endif %}
+      <form method="post" novalidate onsubmit="return confirm('Close the day? You cannot change it afterwards.');">
+        {% csrf_token %}
+        <p class="small text-muted">Keep your opening cash (change money) aside, then count the notes and coins.</p>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.cash_counted.id_for_label }}">{{ form.cash_counted.label }}</label>
+          {{ form.cash_counted }}
+          {% for e in form.cash_counted.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+          {{ form.note }}
+          {% for e in form.note.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <button class="btn btn-danger" type="submit">Close the day</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <h2 class="h6 fw-bold mb-2">Earlier days</h2>
+  {% if history %}
+  <div class="card border-0 shadow-sm"><div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Day</th><th class="text-end">Sales</th><th class="text-end">Cash expected</th><th class="text-end">Counted</th><th>Result</th></tr></thead>
+      <tbody>
+      {% for d in history %}
+        <tr>
+          <td class="text-nowrap">{{ d.date|date:"j M" }}</td>
+          <td class="text-end">&#8377;{{ d.sales|floatformat:"-2" }}</td>
+          <td class="text-end">&#8377;{{ d.cash_expected|floatformat:"-2" }}</td>
+          <td class="text-end">&#8377;{{ d.cash_counted|floatformat:"-2" }}</td>
+          <td>{% if d.difference == 0 %}<span class="text-success">Matches</span>{% elif d.difference < 0 %}<span class="text-danger">Short &#8377;{{ d.difference|cut:"-"|floatformat:"-2" }}</span>{% else %}<span class="text-warning-emphasis">Over &#8377;{{ d.difference|floatformat:"-2" }}</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+  <p class="text-muted small">Closed days will be listed here.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import bill_views, floor_views, report_views, restaurant_views, views
+from . import bill_views, day_views, floor_views, report_views, restaurant_views, views
 
 app_name = "orders"
 
@@ -14,6 +14,7 @@ urlpatterns = [
     path("dashboard/orders/<int:pk>/bill/", bill_views.bill, name="bill"),
     path("dashboard/floor/", floor_views.floor, name="floor"),
     path("dashboard/floor/<int:pk>/clean/", floor_views.floor_clean, name="floor_clean"),
+    path("dashboard/close-day/", day_views.day_close, name="day_close"),
     path("dashboard/reports/", report_views.report, name="report"),
     path("dashboard/payments/", restaurant_views.payment_settings, name="payment_settings"),
     path("dashboard/orders/<int:pk>/status/", restaurant_views.order_set_status, name="set_status"),

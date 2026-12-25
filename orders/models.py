@@ -164,3 +164,35 @@ class PaymentSettings(models.Model):
 
     def __str__(self):
         return f"Payment settings ({self.restaurant})"
+
+
+
+class DayClose(RestaurantOwnedModel):
+    """The saved result of closing one day: what the system expected and what the owner counted in the drawer."""
+
+    date = models.DateField()
+    orders_count = models.PositiveIntegerField()
+    sales = models.DecimalField(max_digits=12, decimal_places=2)
+    cash_expected = models.DecimalField(max_digits=12, decimal_places=2)
+    upi_received = models.DecimalField(max_digits=12, decimal_places=2)
+    unpaid_count = models.PositiveIntegerField()
+    unpaid_total = models.DecimalField(max_digits=12, decimal_places=2)
+    cash_counted = models.DecimalField(max_digits=12, decimal_places=2)
+    note = models.CharField(max_length=200, blank=True)
+    closed_by = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL)
+    closed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date"]
+        constraints = [
+            models.UniqueConstraint(fields=["restaurant", "date"], name="one_day_close_per_restaurant_day"),
+            models.CheckConstraint(condition=models.Q(cash_counted__gte=0), name="day_close_counted_not_negative"),
+        ]
+
+    def __str__(self):
+        return f"{self.restaurant} closed {self.date}"
+
+    @property
+    def difference(self):
+        """Counted minus expected: negative = cash is short, positive = cash is over."""
+        return self.cash_counted - self.cash_expected
