@@ -28,14 +28,28 @@ def _clean_lines(raw):
         raise OrderError("Your cart is empty.")
     wanted = {}
     for line in raw:
-        dish_id, qty = (line.get("id"), line.get("qty")) if isinstance(line, dict) else (None, None)
+        line = line if isinstance(line, dict) else {}
+        dish_id, qty, option = line.get("id"), line.get("qty"), line.get("option") or ""
         # bool is a kind of int in Python, so True would otherwise pass as 1
-        if type(dish_id) is not int or type(qty) is not int or not 1 <= qty <= MAX_QTY:
+        if type(dish_id) is not int or type(qty) is not int or not 1 <= qty <= MAX_QTY or type(option) is not str:
             raise OrderError(f"Each dish can be ordered 1 to {MAX_QTY} times.")
-        wanted[dish_id] = wanted.get(dish_id, 0) + qty
+        wanted[(dish_id, option)] = wanted.get((dish_id, option), 0) + qty
     if len(wanted) > MAX_LINES or any(q > MAX_QTY for q in wanted.values()):
         raise OrderError(f"Please keep each dish to {MAX_QTY} and the order to {MAX_LINES} dishes.")
-    return wanted
+    return wanted  # (dish id, size name or "") -> quantity
+
+
+def _name_and_price(dish, option):
+    """A dish with sizes must be ordered with one of them, a plain dish without. Name and price come from our database."""
+    if not dish.options:
+        if option:
+            raise OrderError("Some dishes have changed. We removed them, please check your cart.", remove=[dish.id])
+        return dish.name[:80], dish.price
+    for size in dish.options:
+        if size["name"] == option:
+            suffix = f" ({option})"
+            return dish.name[: 80 - len(suffix)] + suffix, Decimal(size["price"])
+    raise OrderError("Some dishes have changed. We removed them, please choose again.", remove=[dish.id])
 
 
 def place_order(restaurant, context, payload):
@@ -72,20 +86,22 @@ def place_order(restaurant, context, payload):
         if table is None:
             raise OrderError("This table is not available. Please ask our staff.")
 
+    ids = {i for i, _ in wanted}
     dishes = {
         d.id: d
         for d in MenuItem.objects.filter(
-            restaurant=restaurant, id__in=wanted, is_available=True, category__is_active=True
+            restaurant=restaurant, id__in=ids, is_available=True, category__is_active=True
         )
     }
-    missing = [i for i in wanted if i not in dishes]
+    missing = sorted(i for i in ids if i not in dishes)
     if missing:
         raise OrderError(
             "Some dishes in your cart are no longer available. We removed them, please check your cart.",
             remove=missing,
         )
 
-    total = sum((dishes[i].price * q for i, q in wanted.items()), Decimal("0"))
+    lines = [(dishes[i], *_name_and_price(dishes[i], option), q) for (i, option), q in wanted.items()]
+    total = sum((price * q for _, _, price, q in lines), Decimal("0"))
     if total > MAX_TOTAL:
         raise OrderError("This order is too big. Please call the restaurant.")
 
@@ -107,9 +123,9 @@ def place_order(restaurant, context, payload):
         )
         OrderItem.objects.bulk_create(
             OrderItem(
-                order=order, menu_item=dishes[i], name=dishes[i].name,
-                food_type=dishes[i].food_type, price=dishes[i].price, quantity=q,
+                order=order, menu_item=dish, name=name,
+                food_type=dish.food_type, price=price, quantity=q,
             )
-            for i, q in wanted.items()
+            for dish, name, price, q in lines
         )
     return order

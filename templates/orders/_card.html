@@ -1,4 +1,4 @@
-<article class="card border-0 shadow-sm mb-3" id="order-{{ order.pk }}">
+<article class="card shadow-sm mb-3 {% if order.is_late %}border border-2 border-danger bg-danger-subtle{% else %}border-0{% endif %}" id="order-{{ order.pk }}">
   <div class="card-body">
     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
       <div>
@@ -8,6 +8,7 @@
       <div class="text-end">
         <span class="badge {% if order.status == 'new' %}text-bg-danger{% elif order.status == 'ready' %}text-bg-success{% elif order.status == 'cancelled' %}text-bg-secondary{% elif order.status == 'completed' %}text-bg-light border{% else %}text-bg-warning{% endif %}">{{ order.get_status_display }}</span>
         <div class="small text-muted">{{ order.created_at|date:"h:i A" }} &middot; {{ order.created_at|timesince }} ago</div>
+        {% if order.is_late %}<span class="badge text-bg-danger">Late &middot; {{ order.minutes_waiting }} min</span>{% endif %}
       </div>
     </div>
     <ul class="list-unstyled mb-2">

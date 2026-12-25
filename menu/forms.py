@@ -1,5 +1,6 @@
 import io
 import uuid
+from decimal import Decimal, InvalidOperation
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -11,6 +12,7 @@ from .models import MenuCategory, MenuItem
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024  # 8 MB, phone photos are big
 MAX_SIDE = 900  # pixels, enough for a food card on a phone
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+MAX_OPTIONS = 5
 
 
 def optimise_image(upload):
@@ -64,6 +66,14 @@ class CategoryForm(forms.ModelForm):
 
 
 class MenuItemForm(forms.ModelForm):
+    options_text = forms.CharField(
+        required=False,
+        label="Sizes (optional)",
+        widget=forms.Textarea(attrs={"class": "form-control", "rows": 3, "placeholder": "Half = 120\nFull = 220"}),
+        help_text="One size per line, like: Half = 120. Leave empty if the dish has one price.",
+    )
+    field_order = ["category", "name", "description", "price", "options_text", "food_type", "image", "is_available"]
+
     class Meta:
         model = MenuItem
         fields = ["category", "name", "description", "price", "food_type", "image", "is_available"]
@@ -96,6 +106,46 @@ class MenuItemForm(forms.ModelForm):
         # the drop-down only offers THIS restaurant's categories
         self.fields["category"].queryset = MenuCategory.objects.for_restaurant(restaurant)
         self.fields["category"].empty_label = "Choose a category"
+        self.fields["price"].required = False  # with sizes, the price is the lowest size
+        if self.instance.pk and self.instance.options:
+            self.fields["options_text"].initial = "\n".join(
+                f'{o["name"]} = {o["price"]}' for o in self.instance.options
+            )
+
+    def clean_options_text(self):
+        options, seen = [], set()
+        for line in self.cleaned_data["options_text"].replace(",", "\n").splitlines():
+            if not line.strip():
+                continue
+            name, sep, price = line.partition("=")
+            name = " ".join(name.split())
+            if not sep or not name or len(name) > 30 or "|" in name:
+                raise ValidationError("Write each size like this: Half = 120")
+            try:
+                value = Decimal(price.strip())
+            except InvalidOperation:
+                value = None
+            if value is None or not value.is_finite() or not 0 < value <= 99999 or value != value.quantize(Decimal("0.01")):
+                raise ValidationError(f'The price for "{name}" must be an amount like 120 or 120.50.')
+            if name.lower() in seen:
+                raise ValidationError(f'"{name}" is listed twice.')
+            seen.add(name.lower())
+            options.append({"name": name, "price": str(value.quantize(Decimal("0.01")))})
+        if len(options) == 1:
+            raise ValidationError("Add at least two sizes, or leave this empty.")
+        if len(options) > MAX_OPTIONS:
+            raise ValidationError(f"You can add up to {MAX_OPTIONS} sizes.")
+        return options
+
+    def clean(self):
+        data = super().clean()
+        options = data.get("options_text") or []
+        if options:
+            data["price"] = min(Decimal(o["price"]) for o in options)
+        elif not data.get("price") and "price" not in self.errors:
+            self.add_error("price", "Enter a price, or add sizes below.")
+        self.instance.options = options
+        return data
 
     def clean_image(self):
         image = self.cleaned_data.get("image")

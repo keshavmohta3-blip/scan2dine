@@ -46,6 +46,8 @@ class MenuItem(RestaurantOwnedModel):
     )
     food_type = models.CharField(max_length=10, choices=FoodType.choices, default=FoodType.VEG)
     image = models.ImageField(upload_to="menu_items/", blank=True)
+    # Sizes such as [{"name": "Half", "price": "120.00"}, ...]. Empty = one price. price then holds the lowest size.
+    options = models.JSONField(default=list, blank=True)
     is_available = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

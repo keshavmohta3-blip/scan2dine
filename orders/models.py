@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.core.validators import RegexValidator
 from django.db import models
+from django.utils import timezone
 
 from restaurants.models import DiningTable, RestaurantOwnedModel
 
@@ -105,6 +106,19 @@ class Order(RestaurantOwnedModel):
     @property
     def place_text(self):
         return f"Table {self.table_number}" if self.mode == self.Mode.DINE_IN else "Takeaway"
+
+
+    LATE_AFTER_MINUTES = 15
+    KITCHEN_STATUSES = ("new", "accepted", "preparing")
+
+    @property
+    def minutes_waiting(self):
+        return int((timezone.now() - self.created_at).total_seconds() // 60)
+
+    @property
+    def is_late(self):
+        # only while the kitchen still owes the food; a ready order waits for the guest, not the kitchen
+        return self.status in self.KITCHEN_STATUSES and self.minutes_waiting >= self.LATE_AFTER_MINUTES
 
 
 class OrderItem(models.Model):

@@ -69,10 +69,18 @@
           {% include "menu/_veg_mark.html" with food_type=item.food_type %}
           <span class="item-name fw-semibold">{{ item.name }}</span>
         </div>
-        <div class="item-price fw-semibold">&#8377;{{ item.price|floatformat:"-2" }}</div>
+        <div class="item-price fw-semibold">{% if item.options %}From {% endif %}&#8377;{{ item.price|floatformat:"-2" }}</div>
         {% if item.description %}<p class="small text-muted mb-1 mt-1">{{ item.description }}</p>{% endif %}
         {% if item.is_available %}
-          <div class="mt-2" data-controls></div>
+          {% if item.options %}
+            {% for opt in item.options %}
+            <div class="mt-2 d-flex align-items-center justify-content-between gap-2" data-line="{{ item.pk }}|{{ opt.name }}" data-label="{{ item.name }} ({{ opt.name }})" data-price="{{ opt.price|unlocalize }}">
+              <span>{{ opt.name }} &middot; &#8377;{{ opt.price|floatformat:"-2" }}</span><span data-controls></span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="mt-2" data-line="{{ item.pk }}" data-label="{{ item.name }}" data-price="{{ item.price|unlocalize }}"><span data-controls></span></div>
+          {% endif %}
         {% else %}
           <span class="badge text-bg-secondary">Unavailable</span>
         {% endif %}
@@ -156,12 +164,12 @@
     var CSRF = "{{ csrf_token }}";
     var ORDER_URL = "{% url 'orders:place' restaurant.slug %}";
 
-    var dishes = {};
-    document.querySelectorAll(".menu-item[data-id]").forEach(function (el) {
-      dishes[el.dataset.id] = {
-        el: el, name: el.dataset.name, veg: el.dataset.veg,
+    var dishes = {};  // one entry per orderable line: a plain dish, or one size (Half / Full) of a dish
+    document.querySelectorAll("[data-line]").forEach(function (el) {
+      dishes[el.dataset.line] = {
+        el: el, name: el.dataset.label,
         paise: Math.round(parseFloat(el.dataset.price) * 100),
-        orderable: !!el.querySelector("[data-controls]")
+        orderable: true
       };
     });
 
@@ -252,7 +260,7 @@
       var phone = document.getElementById("f-phone").value.trim();
       if (!name) { return fail("Please enter your name."); }
       if (phone && !/^[6-9][0-9]{9}$/.test(phone)) { return fail("Please enter a 10 digit mobile number, or leave it empty."); }
-      var items = Object.keys(cart).map(function (id) { return { id: parseInt(id, 10), qty: cart[id] }; });
+      var items = Object.keys(cart).map(function (key) { var p = key.split("|"); return { id: parseInt(p[0], 10), option: p[1] || "", qty: cart[key] }; });
       btn.disabled = true; btn.textContent = "Placing order...";
       fetch(ORDER_URL, {
         method: "POST",
@@ -262,7 +270,7 @@
       }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
         .then(function (res) {
           if (res.ok) { cart = {}; save(); window.location.href = res.data.url; return; }
-          (res.data.remove || []).forEach(function (id) { delete cart[id]; });
+          Object.keys(cart).forEach(function (key) { if ((res.data.remove || []).indexOf(parseInt(key, 10)) !== -1) delete cart[key]; });
           save(); render();
           fail(res.data.error || "Something went wrong. Please try again.");
         })
