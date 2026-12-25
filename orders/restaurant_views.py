@@ -4,6 +4,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from restaurants.decorators import restaurant_owner_required, restaurant_required
+from restaurants.models import DiningTable
 
 from .forms import PaymentSettingsForm
 from .models import Order, PaymentSettings
@@ -78,6 +79,8 @@ def order_set_status(request, pk):
         status=target, updated_at=timezone.now()
     )
     if changed:
+        if target == Order.Status.COMPLETED and order.table_id:
+            DiningTable.objects.filter(pk=order.table_id, restaurant=request.restaurant).update(needs_cleaning=True)
         label = dict(Order.Status.choices)[target]
         messages.success(request, f"Order #{order.order_number} is now {label}.")
     else:

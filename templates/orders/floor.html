@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Floor - {{ request.restaurant.name }}{% endblock %}
+
+{% block extra_head %}
+<meta http-equiv="refresh" content="20">
+<style>
+  .floor { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .tbl { border-radius: .9rem; padding: .85rem; background: #fff; border: 2px solid #dde3df; }
+  .tbl.busy { border-color: #c8321f; background: #fdeeea; }
+  .tbl.cleaning { border-color: #d99a0b; background: #fff6df; }
+  .tbl.free { border-color: #1f7a4d; background: #eaf6ef; }
+  .tbl .no { font-size: 1.6rem; font-weight: 700; line-height: 1; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 860px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h4 fw-bold mb-0">Floor</h1>
+      <small class="text-muted">{{ counts.busy }} busy &middot; {{ counts.cleaning }} to clean &middot; {{ counts.free }} free &middot; updates every 20 seconds</small>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'orders:list' %}">All orders</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'restaurants:dashboard' %}">Dashboard</a>
+    </div>
+  </div>
+
+  {% if cards %}
+  <div class="floor">
+    {% for c in cards %}
+    <div class="tbl {{ c.state }}">
+      <div class="d-flex justify-content-between align-items-start">
+        <span class="no">{{ c.table.number }}</span>
+        {% if c.state == "busy" %}<span class="badge text-bg-danger">Busy</span>
+        {% elif c.state == "cleaning" %}<span class="badge text-bg-warning">Clean it</span>
+        {% else %}<span class="badge text-bg-success">Free</span>{% endif %}
+      </div>
+      {% if c.table.label %}<div class="small text-muted">{{ c.table.label }}</div>{% endif %}
+      {% if c.state == "busy" %}
+        <div class="small mt-2">{{ c.orders }} order{{ c.orders|pluralize }} &middot; {{ c.waiting }} min{% if c.late %} <span class="badge text-bg-danger">Late</span>{% endif %}</div>
+      {% endif %}
+      {% if c.due %}<div class="small fw-semibold mt-1">&#8377;{{ c.due|floatformat:"-2" }} to collect</div>{% endif %}
+      {% if c.state == "cleaning" %}
+      <form method="post" action="{% url 'orders:floor_clean' c.table.pk %}" class="mt-2">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-dark w-100" type="submit">Cleaned</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="alert alert-light border">No tables yet. Add them on the Tables and QR codes page.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -166,6 +166,7 @@ class DiningTable(RestaurantOwnedModel):
     number = models.PositiveIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(999)]
     )
+    needs_cleaning = models.BooleanField(default=False)  # set when a guest's order is completed, cleared by staff
     label = models.CharField(
         max_length=40, blank=True, help_text="Optional, for example Window or Garden"
     )
