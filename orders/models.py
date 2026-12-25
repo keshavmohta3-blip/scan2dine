@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 
 from django.core.validators import RegexValidator
@@ -198,3 +199,39 @@ class DayClose(RestaurantOwnedModel):
     def difference(self):
         """Counted minus expected: negative = cash is short, positive = cash is over."""
         return self.cash_counted - self.cash_expected
+
+
+
+class Reservation(RestaurantOwnedModel):
+    """A table booked by phone or in person. Staff add and manage these; there is no public booking page yet."""
+
+    class Status(models.TextChoices):
+        BOOKED = "booked", "Booked"
+        SEATED = "seated", "Seated"
+        CANCELLED = "cancelled", "Cancelled"
+        NO_SHOW = "no_show", "No show"
+
+    name = models.CharField(max_length=80)
+    phone = models.CharField(max_length=15)
+    party_size = models.PositiveSmallIntegerField()
+    starts_at = models.DateTimeField()
+    table = models.ForeignKey(DiningTable, null=True, blank=True, on_delete=models.SET_NULL)
+    note = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.BOOKED)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["starts_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(party_size__gte=1, party_size__lte=50), name="reservation_party_size_1_to_50"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.name} x{self.party_size} at {self.starts_at:%d %b %H:%M}"
+
+    @property
+    def is_overdue(self):
+        """Booked, but the guests are more than 15 minutes late."""
+        return self.status == self.Status.BOOKED and self.starts_at < timezone.now() - timedelta(minutes=15)

@@ -1,0 +1,33 @@
+{% for r in items %}
+<div class="card border-0 shadow-sm mb-2{% if r.status != 'booked' %} opacity-75{% endif %}">
+  <div class="card-body py-2 d-flex flex-wrap align-items-center gap-3">
+    <div class="text-center" style="min-width: 64px;">
+      <div class="fs-5 fw-bold lh-1">{{ r.starts_at|date:"h:i" }}</div>
+      <small class="text-muted">{% if show_date %}{{ r.starts_at|date:"D j M" }}{% else %}{{ r.starts_at|date:"A" }}{% endif %}</small>
+    </div>
+    <div class="flex-grow-1">
+      <div class="fw-semibold">{{ r.name }} <span class="text-muted fw-normal">&middot; {{ r.party_size }} people</span></div>
+      <div class="small">
+        <a href="tel:{{ r.phone }}">{{ r.phone }}</a>
+        {% if r.table %}<span class="badge text-bg-dark ms-1">Table {{ r.table.number }}</span>{% endif %}
+        {% if r.status == 'seated' %}<span class="badge text-bg-success ms-1">Seated</span>
+        {% elif r.status == 'cancelled' %}<span class="badge text-bg-secondary ms-1">Cancelled</span>
+        {% elif r.status == 'no_show' %}<span class="badge text-bg-secondary ms-1">No show</span>
+        {% elif r.is_overdue %}<span class="badge text-bg-warning ms-1">Not arrived yet</span>{% endif %}
+      </div>
+      {% if r.note %}<div class="small text-muted">{{ r.note }}</div>{% endif %}
+    </div>
+    {% if r.status == 'booked' %}
+    <form method="post" action="{% url 'orders:reservation_status' r.pk %}" class="d-flex gap-1">
+      {% csrf_token %}
+      <button class="btn btn-sm btn-success" name="to" value="seated" type="submit">Seated</button>
+      <button class="btn btn-sm btn-outline-secondary" name="to" value="no_show" type="submit">No show</button>
+      <button class="btn btn-sm btn-outline-danger" name="to" value="cancelled" type="submit"
+              onclick="return confirm('Cancel the booking for {{ r.name|escapejs }}?');">Cancel</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% empty %}
+<p class="text-muted small">{{ empty }}</p>
+{% endfor %}

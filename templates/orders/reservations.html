@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Reservations - {{ request.restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 760px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h4 fw-bold mb-0">Reservations</h1>
+      <small class="text-muted">{{ today|date:"l, j F" }}</small>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'restaurants:dashboard' %}">Dashboard</a>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <h2 class="h6 fw-bold mb-3">New reservation</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors.0 }}</div>{% endif %}
+        <div class="row g-3">
+          {% for field in form %}
+          <div class="col-12 col-sm-{% if field.name == 'note' %}12{% elif field.name == 'name' %}7{% elif field.name == 'phone' %}5{% else %}6{% endif %}">
+            <label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        <button class="btn btn-danger mt-3" type="submit">Save reservation</button>
+      </form>
+    </div>
+  </div>
+
+  <h2 class="h6 fw-bold mb-2">Today</h2>
+  {% include "orders/_reservation_list.html" with items=todays empty="No reservations today." %}
+
+  <h2 class="h6 fw-bold mt-4 mb-2">Coming up (next 30 days)</h2>
+  {% include "orders/_reservation_list.html" with items=upcoming empty="Nothing booked for the coming days." show_date=True %}
+</div>
+{% endblock %}
