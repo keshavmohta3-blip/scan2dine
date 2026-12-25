@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -7,7 +8,9 @@ from restaurants.decorators import restaurant_owner_required, restaurant_require
 from restaurants.models import DiningTable
 
 from .forms import PaymentSettingsForm
-from .models import Order, PaymentSettings
+from menu.models import MenuCategory
+
+from .models import Order, OrderItem, PaymentSettings
 
 ACTIVE = [Order.Status.NEW, Order.Status.ACCEPTED, Order.Status.PREPARING, Order.Status.READY]
 KITCHEN = [Order.Status.NEW, Order.Status.ACCEPTED, Order.Status.PREPARING]
@@ -50,11 +53,28 @@ def order_list(request):
 @restaurant_required
 def kitchen(request):
     orders = _orders(request.restaurant, KITCHEN).order_by("created_at")  # oldest first
+    stations = sorted(
+        set(MenuCategory.objects.filter(restaurant=request.restaurant).exclude(station="").values_list("station", flat=True))
+    )
+    # ?station=Tandoor shows only that station's dishes; "~" means dishes with no station. Unknown names show everything.
+    chosen = request.GET.get("station", "")
+    if stations and (chosen in stations or chosen == "~"):
+        value = "" if chosen == "~" else chosen
+        orders = (
+            Order.objects.filter(restaurant=request.restaurant, status__in=KITCHEN, items__station=value)
+            .distinct()
+            .prefetch_related(Prefetch("items", queryset=OrderItem.objects.filter(station=value)))
+            .order_by("created_at")
+        )
+    else:
+        chosen = ""
     return render(
         request,
         "orders/kitchen.html",
         {
             "orders": orders,
+            "stations": stations,
+            "station_filter": chosen,
             "back": "kitchen",
             "now": timezone.localtime(),
             "new_count": sum(o.status == Order.Status.NEW for o in orders),

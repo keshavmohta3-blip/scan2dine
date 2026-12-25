@@ -42,10 +42,12 @@ def optimise_image(upload):
 class CategoryForm(forms.ModelForm):
     class Meta:
         model = MenuCategory
-        fields = ["name", "sort_order", "is_active"]
-        labels = {"name": "Category name", "is_active": "Show to customers"}
+        fields = ["name", "station", "sort_order", "is_active"]
+        labels = {"name": "Category name", "station": "Kitchen station (optional)", "is_active": "Show to customers"}
+        help_texts = {"station": "Which part of the kitchen cooks this, like Tandoor or Bar. Leave empty for the main kitchen."}
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-control", "placeholder": "Starters"}),
+            "station": forms.TextInput(attrs={"class": "form-control", "placeholder": "Tandoor"}),
             "sort_order": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
             "is_active": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
@@ -63,6 +65,15 @@ class CategoryForm(forms.ModelForm):
         if clash.exists():
             raise ValidationError(f'You already have a category called "{name}".')
         return name
+
+
+    def clean_station(self):
+        station = " ".join(self.cleaned_data["station"].split())
+        if station and not all(c.isalnum() or c == " " for c in station):
+            raise ValidationError("Use only letters, numbers and spaces.")
+        # "tandoor" and "Tandoor" are one station: keep the spelling already in use
+        same = MenuCategory.objects.for_restaurant(self.restaurant).filter(station__iexact=station).exclude(station="").first()
+        return same.station if same else station
 
 
 class MenuItemForm(forms.ModelForm):

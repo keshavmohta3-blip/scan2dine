@@ -17,6 +17,14 @@
     </div>
   </div>
 
+  {% if stations %}
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <a class="btn btn-sm {% if not station_filter %}btn-dark{% else %}btn-outline-dark{% endif %}" href="{% url 'orders:kitchen' %}">All</a>
+    {% for s in stations %}<a class="btn btn-sm {% if station_filter == s %}btn-dark{% else %}btn-outline-dark{% endif %}" href="{% url 'orders:kitchen' %}?station={{ s|urlencode }}">{{ s }}</a>{% endfor %}
+    <a class="btn btn-sm {% if station_filter == '~' %}btn-dark{% else %}btn-outline-dark{% endif %}" href="{% url 'orders:kitchen' %}?station=~">Main kitchen</a>
+  </div>
+  {% endif %}
+
   {% include "orders/_beep.html" %}
 
   {% for order in orders %}

@@ -89,7 +89,7 @@ def place_order(restaurant, context, payload):
     ids = {i for i, _ in wanted}
     dishes = {
         d.id: d
-        for d in MenuItem.objects.filter(
+        for d in MenuItem.objects.select_related("category").filter(
             restaurant=restaurant, id__in=ids, is_available=True, category__is_active=True
         )
     }
@@ -124,7 +124,7 @@ def place_order(restaurant, context, payload):
         OrderItem.objects.bulk_create(
             OrderItem(
                 order=order, menu_item=dish, name=name,
-                food_type=dish.food_type, price=price, quantity=q,
+                food_type=dish.food_type, price=price, quantity=q, station=dish.category.station,
             )
             for dish, name, price, q in lines
         )

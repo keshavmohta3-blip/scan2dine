@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOT #{{ order.order_number }} - {{ restaurant.name }}</title>
+<style>
+  body { font: 15px/1.4 "Courier New", monospace; color: #000; background: #eee; margin: 0; padding: 12px; }
+  .slip { width: 80mm; max-width: 100%; margin: 0 auto; background: #fff; padding: 10px; }
+  .c { text-align: center; }
+  h1 { font-size: 22px; margin: 0; text-align: center; }
+  h2 { font-size: 15px; margin: 8px 0 2px; border-bottom: 1px solid #000; }
+  hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { font-size: 17px; font-weight: bold; padding: 2px 0; }
+  .note { border: 1px solid #000; padding: 3px 5px; margin-top: 6px; }
+  .bar { text-align: center; margin: 0 auto 10px; width: 80mm; max-width: 100%; }
+  .bar button, .bar a { font: 14px sans-serif; padding: 8px 14px; margin: 0 4px; cursor: pointer; }
+  @media print { body { background: #fff; padding: 0; } .bar { display: none; } .slip { width: auto; padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button type="button" onclick="window.print()">Print</button>
+  <a href="javascript:window.close()">Close</a>
+</div>
+<div class="slip">
+  <div class="c">KITCHEN ORDER</div>
+  <h1>#{{ order.order_number }}</h1>
+  <div class="c">{{ order.place_text }}</div>
+  <div class="c">{{ order.created_at|date:"d M, h:i A" }}</div>
+  <hr>
+  {% for station, items in groups.items %}
+  <h2>{{ station }}</h2>
+  <ul>
+    {% for item in items %}<li>{{ item.quantity }} x {{ item.name }}{% if item.food_type == "veg" %} (V){% endif %}</li>{% endfor %}
+  </ul>
+  {% empty %}
+  <div class="c">No items for this station.</div>
+  {% endfor %}
+  {% if order.note %}<div class="note">NOTE: {{ order.note }}</div>{% endif %}
+  <hr>
+</div>
+</body>
+</html>

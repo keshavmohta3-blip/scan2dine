@@ -14,6 +14,8 @@ class MenuCategory(RestaurantOwnedModel):
     name = models.CharField(max_length=60)
     sort_order = models.PositiveIntegerField(default=0, help_text="Smaller numbers show first")
     is_active = models.BooleanField(default=True, help_text="Untick to hide it from customers")
+    # Which part of the kitchen cooks this category, such as Tandoor or Bar. Empty = the main kitchen.
+    station = models.CharField(max_length=30, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

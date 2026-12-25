@@ -27,7 +27,8 @@
       {{ order.customer_name }}{% if order.customer_phone %} &middot; {{ order.customer_phone }}{% endif %}
       &middot; Total &#8377;{{ order.total|floatformat:"-2" }}
     </div>
-    {% if order.status != "cancelled" %}<a class="btn btn-outline-dark btn-sm mb-2" href="{% url 'orders:bill' order.pk %}" target="_blank" rel="noopener">Print bill</a>{% endif %}
+    {% if order.status != "cancelled" %}<a class="btn btn-outline-dark btn-sm mb-2" href="{% url 'orders:bill' order.pk %}" target="_blank" rel="noopener">Print bill</a>
+    <a class="btn btn-outline-dark btn-sm mb-2" href="{% url 'orders:kot' order.pk %}{% if station_filter %}?station={{ station_filter|urlencode }}{% endif %}" target="_blank" rel="noopener">Print KOT</a>{% endif %}
     {% if order.next_status %}
     <div class="d-flex flex-wrap gap-2">
       <form method="post" action="{% url 'orders:set_status' order.pk %}"

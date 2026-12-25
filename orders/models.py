@@ -129,6 +129,8 @@ class OrderItem(models.Model):
     food_type = models.CharField(max_length=10)
     price = models.DecimalField(max_digits=7, decimal_places=2)
     quantity = models.PositiveSmallIntegerField()
+    # kitchen station copied from the dish's category when the order was placed; empty = main kitchen
+    station = models.CharField(max_length=30, blank=True)
 
     class Meta:
         ordering = ["id"]
