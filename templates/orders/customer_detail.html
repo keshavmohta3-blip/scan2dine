@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{{ c.name }} - {{ request.restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 680px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h4 fw-bold mb-0">{{ c.name }}</h1>
+      <a href="tel:{{ c.phone }}">{{ c.phone }}</a>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'orders:customers' %}">All customers</a>
+  </div>
+
+  <div class="row g-2 mb-3 text-center">
+    <div class="col-4"><div class="bg-white rounded-3 shadow-sm p-2"><div class="fs-4 fw-bold">{{ c.orders }}</div><small class="text-muted">Orders</small></div></div>
+    <div class="col-4"><div class="bg-white rounded-3 shadow-sm p-2"><div class="fs-4 fw-bold">&#8377;{{ c.spent|floatformat:"-2" }}</div><small class="text-muted">Paid so far</small></div></div>
+    <div class="col-4"><div class="bg-white rounded-3 shadow-sm p-2"><div class="fs-4 fw-bold">{{ c.points }}</div><small class="text-muted">Points (&#8377;{{ value|floatformat:"-2" }})</small></div></div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <h2 class="h6 fw-bold">Redeem points</h2>
+      {% if c.points %}
+      <form method="post" novalidate onsubmit="return confirm('Redeem these points? You cannot undo it.');">
+        {% csrf_token %}
+        <div class="row g-2">
+          <div class="col-5">{{ form.points }}{% for e in form.points.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+          <div class="col-7">{{ form.note }}{% for e in form.note.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        </div>
+        <button class="btn btn-danger mt-2" type="submit">Redeem</button>
+        <small class="text-muted ms-2">Then take the discount off the bill yourself.</small>
+      </form>
+      {% else %}
+      <p class="text-muted small mb-0">No points to redeem yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <h2 class="h6 fw-bold mb-2">Recent orders</h2>
+  <div class="card border-0 shadow-sm mb-4"><ul class="list-group list-group-flush">
+    {% for o in orders %}
+    <li class="list-group-item d-flex justify-content-between"><span>#{{ o.order_number }} &middot; {{ o.created_at|date:"j M, h:i A" }}{% if not o.is_paid %} <span class="badge text-bg-warning">Not paid</span>{% endif %}</span><b>&#8377;{{ o.total|floatformat:"-2" }}</b></li>
+    {% endfor %}
+  </ul></div>
+
+  {% if history %}
+  <h2 class="h6 fw-bold mb-2">Points used</h2>
+  <div class="card border-0 shadow-sm"><ul class="list-group list-group-flush">
+    {% for h in history %}
+    <li class="list-group-item d-flex justify-content-between small"><span>{{ h.created_at|date:"j M Y" }}{% if h.note %} &middot; {{ h.note }}{% endif %}</span><b>-{{ h.points }}</b></li>
+    {% endfor %}
+  </ul></div>
+  {% endif %}
+</div>
+{% endblock %}

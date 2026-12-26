@@ -235,3 +235,24 @@ class Reservation(RestaurantOwnedModel):
     def is_overdue(self):
         """Booked, but the guests are more than 15 minutes late."""
         return self.status == self.Status.BOOKED and self.starts_at < timezone.now() - timedelta(minutes=15)
+
+
+
+class LoyaltyRedemption(RestaurantOwnedModel):
+    """Points a customer spent. Points earned are never stored: they are worked out from paid orders."""
+
+    phone = models.CharField(max_length=10)
+    points = models.PositiveIntegerField()
+    note = models.CharField(max_length=100, blank=True)
+    created_by = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(points__gte=1), name="loyalty_redeem_at_least_one_point"),
+        ]
+        indexes = [models.Index(fields=["restaurant", "phone"])]
+
+    def __str__(self):
+        return f"{self.phone} redeemed {self.points}"

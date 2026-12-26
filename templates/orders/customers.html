@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Customers - {{ request.restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 820px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h4 fw-bold mb-0">Customers</h1>
+      <small class="text-muted">{{ total }} customer{{ total|pluralize }}{% if not search %} &middot; {{ repeat }} came back more than once{% endif %}</small>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'restaurants:dashboard' %}">Dashboard</a>
+  </div>
+
+  <form method="get" class="d-flex gap-2 mb-3">
+    <input class="form-control" type="search" name="q" value="{{ search }}" maxlength="40" placeholder="Name or mobile number">
+    <button class="btn btn-dark" type="submit">Search</button>
+    {% if search %}<a class="btn btn-outline-secondary" href="{% url 'orders:customers' %}">Clear</a>{% endif %}
+  </form>
+
+  {% if rows %}
+  <div class="card border-0 shadow-sm"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Customer</th><th class="text-end">Orders</th><th class="text-end">Spent</th><th class="text-end">Points</th><th class="text-nowrap">Last visit</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><a class="fw-semibold text-decoration-none" href="{% url 'orders:customer' r.phone %}">{{ r.name }}</a><div class="small text-muted">{{ r.phone }}</div></td>
+          <td class="text-end">{{ r.orders }}</td>
+          <td class="text-end">&#8377;{{ r.spent|floatformat:"-2" }}</td>
+          <td class="text-end">{{ r.points }}</td>
+          <td class="text-nowrap small">{{ r.last|date:"j M" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% if total > rows|length %}<p class="small text-muted mt-2">Showing the {{ rows|length }} most recent customers. Use search to find others.</p>{% endif %}
+  {% elif search %}
+  <p class="text-muted">No customer matches "{{ search }}".</p>
+  {% else %}
+  <div class="alert alert-light border">Customers appear here when a guest leaves a mobile number with an order.</div>
+  {% endif %}
+  <p class="small text-muted mt-3">Every &#8377;10 paid earns 1 point. 1 point is worth &#8377;0.50 off the bill.</p>
+</div>
+{% endblock %}
