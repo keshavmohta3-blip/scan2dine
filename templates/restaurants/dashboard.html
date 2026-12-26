@@ -245,6 +245,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>
       <b>Customers</b><span>Who comes back, loyalty points</span>
     </a>
+    <a class="tile" href="{% url 'orders:inventory' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+      <b>Inventory</b><span>Raw material stock, low alerts</span>
+    </a>
     <a class="tile" href="{% url 'orders:day_close' %}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
       <b>Close the day</b><span>Count cash and save the day</span>

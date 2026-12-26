@@ -256,3 +256,51 @@ class LoyaltyRedemption(RestaurantOwnedModel):
 
     def __str__(self):
         return f"{self.phone} redeemed {self.points}"
+
+
+
+class InventoryItem(RestaurantOwnedModel):
+    """A raw material the kitchen buys and uses (rice, paneer, oil). Its stock is never stored: it is the sum of its StockEntry rows."""
+
+    class Unit(models.TextChoices):
+        KG = "kg", "kg"
+        GRAM = "g", "g"
+        LITRE = "l", "litre"
+        ML = "ml", "ml"
+        PIECE = "pcs", "pieces"
+
+    name = models.CharField(max_length=60)
+    unit = models.CharField(max_length=3, choices=Unit.choices, default=Unit.KG)
+    low_level = models.DecimalField(max_digits=10, decimal_places=3, default=0, help_text="Warn when stock is at or below this")
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["restaurant", "name"], name="inventory_item_name_once_per_restaurant")]
+
+    def __str__(self):
+        return self.name
+
+
+class StockEntry(RestaurantOwnedModel):
+    """One change in stock: positive when stock comes in, negative when it goes out."""
+
+    class Reason(models.TextChoices):
+        OPENING = "opening", "Opening stock"
+        BOUGHT = "bought", "Bought"
+        USED = "used", "Used"
+        WASTED = "wasted", "Wasted"
+        RECOUNT = "recount", "Recount"
+
+    item = models.ForeignKey(InventoryItem, on_delete=models.CASCADE, related_name="entries")
+    change = models.DecimalField(max_digits=10, decimal_places=3)
+    reason = models.CharField(max_length=10, choices=Reason.choices)
+    note = models.CharField(max_length=100, blank=True)
+    created_by = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [models.CheckConstraint(condition=~models.Q(change=0), name="stock_entry_not_zero")]
+
+    def __str__(self):
+        return f"{self.item} {self.change:+}"

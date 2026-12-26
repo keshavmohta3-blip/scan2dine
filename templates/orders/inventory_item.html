@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.name }} - {{ request.restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 680px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h4 fw-bold mb-0">{{ item.name }}</h1>
+      <span class="{% if low %}text-danger fw-semibold{% else %}text-muted{% endif %}">{{ stock|floatformat:"-3" }} {{ item.unit }} in stock{% if low %} - running low{% endif %}</span>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'orders:inventory' %}">All items</a>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <h2 class="h6 fw-bold">Update stock</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="row g-2">
+          <div class="col-6">{{ form.reason }}</div>
+          <div class="col-6">{{ form.quantity }}{% for e in form.quantity.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+          <div class="col-12">{{ form.note }}</div>
+        </div>
+        <button class="btn btn-dark mt-3" type="submit">Save</button>
+        <div class="small text-muted mt-2">Recount: type the amount you counted on the shelf. The stock is set to that number.</div>
+      </form>
+    </div>
+  </div>
+
+  <h2 class="h6 fw-bold">History</h2>
+  {% if history %}
+  <ul class="list-group list-group-flush bg-white rounded-3 shadow-sm">
+    {% for e in history %}
+    <li class="list-group-item d-flex justify-content-between">
+      <span>{{ e.get_reason_display }}{% if e.note %} <span class="text-muted small">- {{ e.note }}</span>{% endif %}<div class="small text-muted">{{ e.created_at|date:"j M, g:i A" }}{% if e.created_by %} &middot; {{ e.created_by.get_short_name|default:e.created_by.email }}{% endif %}</div></span>
+      <b class="{% if e.change > 0 %}text-success{% else %}text-danger{% endif %}">{% if e.change > 0 %}+{% endif %}{{ e.change|floatformat:"-3" }} {{ item.unit }}</b>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-muted">No changes yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

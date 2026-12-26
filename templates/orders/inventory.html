@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory - {{ request.restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 760px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h4 fw-bold mb-0">Inventory</h1>
+      <small class="text-muted">{% if low_count %}<span class="text-danger fw-semibold">{{ low_count }} running low</span>{% else %}Raw material stock{% endif %}</small>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'restaurants:dashboard' %}">Dashboard</a>
+  </div>
+
+  {% if rows %}
+  <div class="card border-0 shadow-sm mb-4"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Item</th><th class="text-end">In stock</th><th class="text-end">Warn at</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr{% if r.low %} class="table-danger"{% endif %}>
+          <td><a class="fw-semibold text-decoration-none" href="{% url 'orders:inventory_item' r.item.pk %}">{{ r.item.name }}</a>{% if r.low %} <span class="badge text-bg-danger">Low</span>{% endif %}</td>
+          <td class="text-end">{{ r.stock|floatformat:"-3" }} {{ r.item.unit }}</td>
+          <td class="text-end text-muted">{% if r.item.low_level %}{{ r.item.low_level|floatformat:"-3" }} {{ r.item.unit }}{% else %}-{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+  <div class="alert alert-light border mb-4">Nothing tracked yet. Add your first item below, for example rice, paneer or cooking oil.</div>
+  {% endif %}
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <h2 class="h6 fw-bold">Add an item</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="row g-2">
+          <div class="col-12 col-sm-6">{{ form.name }}{% for e in form.name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+          <div class="col-12 col-sm-6">{{ form.unit }}</div>
+          <div class="col-6"><label class="form-label small mb-0">{{ form.opening.label }}</label>{{ form.opening }}{% for e in form.opening.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+          <div class="col-6"><label class="form-label small mb-0">{{ form.low_level.label }}</label>{{ form.low_level }}{% for e in form.low_level.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        </div>
+        <button class="btn btn-dark mt-3" type="submit">Add item</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
