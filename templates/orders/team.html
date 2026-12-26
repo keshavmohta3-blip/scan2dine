@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Team and salary - {{ request.restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 760px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h4 fw-bold mb-0">Team and salary</h1>
+      <small class="text-muted">Pay due is for {{ month|date:"F Y" }}</small>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-dark btn-sm" href="{% url 'orders:attendance' %}">Mark attendance</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'restaurants:dashboard' %}">Dashboard</a>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="card border-0 shadow-sm mb-4"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Name</th><th class="text-end">Salary</th><th class="text-end">Due now</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr{% if not r.e.is_active %} class="text-muted"{% endif %}>
+          <td><a class="fw-semibold text-decoration-none" href="{% url 'orders:employee' r.e.pk %}">{{ r.e.name }}</a>{% if not r.e.is_active %} <span class="badge text-bg-secondary">Left</span>{% endif %}{% if r.e.job %}<div class="small text-muted">{{ r.e.job }}</div>{% endif %}</td>
+          <td class="text-end">&#8377;{{ r.e.monthly_salary|floatformat:"-2" }}</td>
+          <td class="text-end fw-semibold">&#8377;{{ r.due|floatformat:"-2" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+  <div class="alert alert-light border mb-4">No one in your team yet. Add your first person below.</div>
+  {% endif %}
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <h2 class="h6 fw-bold">Add a person</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="row g-2">
+          <div class="col-6">{{ form.name }}{% for e in form.name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+          <div class="col-6">{{ form.job }}</div>
+          <div class="col-6"><label class="form-label small mb-0">{{ form.monthly_salary.label }}</label>{{ form.monthly_salary }}{% for e in form.monthly_salary.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+          <div class="col-6"><label class="form-label small mb-0">{{ form.joined.label }}</label>{{ form.joined }}{% for e in form.joined.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        </div>
+        <button class="btn btn-dark mt-3" type="submit">Add person</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

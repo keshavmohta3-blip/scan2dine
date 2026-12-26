@@ -24,7 +24,7 @@
 
   {% for category in categories %}
   <div class="card border-0 shadow-sm mb-3">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="card-header bg-body d-flex justify-content-between align-items-center flex-wrap gap-2">
       <div>
         <span class="fw-semibold">{{ category.name }}</span>
         {% if category.station %}<span class="badge text-bg-info ms-1">{{ category.station }}</span>{% endif %}
@@ -44,11 +44,11 @@
     </div>
     <ul class="list-group list-group-flush">
       {% for item in category.items.all %}
-      <li class="list-group-item d-flex gap-3 align-items-center flex-wrap {% if not item.is_available %}bg-light{% endif %}">
+      <li class="list-group-item d-flex gap-3 align-items-center flex-wrap {% if not item.is_available %}bg-body-secondary{% endif %}">
         {% if item.image %}
           <img src="{{ item.image.url }}" alt="" width="56" height="56" class="rounded flex-none" style="object-fit:cover;">
         {% else %}
-          <div class="rounded bg-light border flex-none" style="width:56px;height:56px;"></div>
+          <div class="rounded bg-body-secondary border flex-none" style="width:56px;height:56px;"></div>
         {% endif %}
         <div class="flex-grow-1" style="min-width: 160px;">
           <div class="d-flex align-items-center gap-2">

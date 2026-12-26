@@ -97,6 +97,19 @@
   .plan .bar i { display:block; height:100%; max-width:100%; background: var(--leaf); border-radius:99px; }
   .plan.soon .bar i { background: var(--turmeric); }
   .plan.last .bar i { background: var(--chili); }
+
+  /* dark mode */
+  [data-bs-theme="dark"] body { background: #141816; }
+  [data-bs-theme="dark"] .s2d { --ink:#e8ece9; --line:#343b37; --mute:#9aa49e; --chili:#ff7a66; --leaf:#4cc38a; }
+  [data-bs-theme="dark"] .s2d .quiet, [data-bs-theme="dark"] .slip, [data-bs-theme="dark"] .tile:not(.main),
+  [data-bs-theme="dark"] .steps, [data-bs-theme="dark"] .trend, [data-bs-theme="dark"] .plan { background:#1c2220; }
+  [data-bs-theme="dark"] .ticket { --ink:#1c2420; }
+  [data-bs-theme="dark"] .ticket.calm { --ink:#e8ece9; background:#2a312d; }
+  [data-bs-theme="dark"] .tile.main, [data-bs-theme="dark"] .s2d .who .mono, [data-bs-theme="dark"] .steps .no { color:#141816; }
+  [data-bs-theme="dark"] .tile.main span { color:#4a554f; }
+  [data-bs-theme="dark"] .tile.main:hover { background:#fff; color:#141816; }
+  [data-bs-theme="dark"] .trend .col:not(.has):not(.now) i { background:#343b37; }
+  [data-bs-theme="dark"] .plan .bar { background:#2a312d; }
 </style>
 {% endblock %}
 
@@ -244,6 +257,10 @@
     <a class="tile" href="{% url 'orders:customers' %}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>
       <b>Customers</b><span>Who comes back, loyalty points</span>
+    </a>
+    <a class="tile" href="{% url 'orders:team' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>
+      <b>Team and salary</b><span>Attendance, advances, pay due</span>
     </a>
     <a class="tile" href="{% url 'orders:inventory' %}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>

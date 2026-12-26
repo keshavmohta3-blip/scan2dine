@@ -23,6 +23,9 @@
   .cart-sheet { position: fixed; inset: 0; z-index: 30; background: #fafafa; overflow-y: auto; }
   .cart-sheet[hidden] { display: none; }
   body.has-cart { padding-bottom: 5rem; }
+  [data-bs-theme="dark"] .menu-bar, [data-bs-theme="dark"] .cart-sheet { background: var(--s2d-bg); }
+  [data-bs-theme="dark"] .menu-item, [data-bs-theme="dark"] .cart-bar { background: var(--s2d-card); }
+  [data-bs-theme="dark"] .item-photo { background: #2a312d; }
 </style>
 {% endblock %}
 

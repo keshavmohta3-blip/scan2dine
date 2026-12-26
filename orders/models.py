@@ -304,3 +304,60 @@ class StockEntry(RestaurantOwnedModel):
 
     def __str__(self):
         return f"{self.item} {self.change:+}"
+
+
+
+class Employee(RestaurantOwnedModel):
+    """A person who works in the restaurant. Not the same as a login: a cook or cleaner needs no account."""
+
+    name = models.CharField(max_length=60)
+    job = models.CharField(max_length=40, blank=True)
+    monthly_salary = models.DecimalField(max_digits=10, decimal_places=2)
+    joined = models.DateField(default=timezone.localdate)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["restaurant", "name"], name="employee_name_once_per_restaurant"),
+            models.CheckConstraint(condition=models.Q(monthly_salary__gte=0), name="employee_salary_not_negative"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class Attendance(RestaurantOwnedModel):
+    class Status(models.TextChoices):
+        PRESENT = "present", "Present"
+        HALF = "half", "Half day"
+        ABSENT = "absent", "Absent"
+        LEAVE = "leave", "Paid leave"
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="marks")
+    day = models.DateField()
+    status = models.CharField(max_length=7, choices=Status.choices)
+
+    class Meta:
+        ordering = ["day"]
+        constraints = [models.UniqueConstraint(fields=["employee", "day"], name="one_attendance_mark_per_day")]
+
+
+class SalaryPayment(RestaurantOwnedModel):
+    """Money given to an employee. `month` is the first day of the month it counts against."""
+
+    class Kind(models.TextChoices):
+        ADVANCE = "advance", "Advance"
+        SALARY = "salary", "Salary"
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="payments")
+    month = models.DateField()
+    kind = models.CharField(max_length=7, choices=Kind.choices)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    note = models.CharField(max_length=100, blank=True)
+    paid_on = models.DateField(default=timezone.localdate)
+    created_by = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ["-paid_on", "-id"]
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="salary_payment_positive")]

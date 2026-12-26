@@ -2,7 +2,7 @@ from django.urls import path
 
 from . import customer_views
 
-from . import bill_views, day_views, floor_views, inventory_views, kot_views, report_views, reservation_views, restaurant_views, views
+from . import bill_views, day_views, floor_views, inventory_views, kot_views, report_views, reservation_views, restaurant_views, team_views, views
 
 app_name = "orders"
 
@@ -24,6 +24,9 @@ urlpatterns = [
     path("dashboard/customers/<str:phone>/", customer_views.customer_detail, name="customer"),
     path("dashboard/inventory/", inventory_views.inventory, name="inventory"),
     path("dashboard/inventory/<int:pk>/", inventory_views.inventory_item, name="inventory_item"),
+    path("dashboard/team/", team_views.team, name="team"),
+    path("dashboard/team/attendance/", team_views.attendance, name="attendance"),
+    path("dashboard/team/<int:pk>/", team_views.employee, name="employee"),
     path("dashboard/reports/", report_views.report, name="report"),
     path("dashboard/payments/", restaurant_views.payment_settings, name="payment_settings"),
     path("dashboard/orders/<int:pk>/status/", restaurant_views.order_set_status, name="set_status"),

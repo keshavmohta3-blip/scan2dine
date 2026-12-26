@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance - {{ request.restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 680px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">Attendance</h1>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'orders:team' %}">Team</a>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    {% if prev %}<a class="btn btn-outline-secondary btn-sm" href="?d={{ prev|date:'Y-m-d' }}">&laquo; Earlier</a>{% else %}<span></span>{% endif %}
+    <b>{{ day|date:"l, j F Y" }}</b>
+    {% if next %}<a class="btn btn-outline-secondary btn-sm" href="?d={{ next|date:'Y-m-d' }}">Later &raquo;</a>{% else %}<span></span>{% endif %}
+  </div>
+
+  {% if rows %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="d" value="{{ day|date:'Y-m-d' }}">
+    <div class="card border-0 shadow-sm">
+      <ul class="list-group list-group-flush">
+        {% for r in rows %}
+        <li class="list-group-item">
+          <div class="fw-semibold mb-1">{{ r.e.name }}{% if r.e.job %} <span class="small text-muted fw-normal">{{ r.e.job }}</span>{% endif %}</div>
+          <div class="btn-group btn-group-sm w-100" role="group" aria-label="{{ r.e.name }}">
+            {% for value, label in statuses %}
+            <input type="radio" class="btn-check" name="s_{{ r.e.pk }}" id="s_{{ r.e.pk }}_{{ value }}" value="{{ value }}"{% if r.status == value %} checked{% endif %}>
+            <label class="btn btn-outline-{% if value == 'absent' %}danger{% elif value == 'half' %}warning{% elif value == 'leave' %}secondary{% else %}success{% endif %}" for="s_{{ r.e.pk }}_{{ value }}">{{ label }}</label>
+            {% endfor %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    <button class="btn btn-dark mt-3" type="submit">Save attendance</button>
+    <div class="small text-muted mt-2">Absent cuts a full day of salary, half day cuts half. Paid leave cuts nothing.</div>
+  </form>
+  {% else %}
+  <div class="alert alert-light border">Nobody to mark on this day. <a href="{% url 'orders:team' %}">Add people to your team</a>.</div>
+  {% endif %}
+</div>
+{% endblock %}

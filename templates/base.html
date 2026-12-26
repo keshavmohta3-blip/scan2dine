@@ -10,14 +10,43 @@
         crossorigin="anonymous">
   <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("s2d-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-bs-theme", t);
+      } catch (e) {}
+    })();
+  </script>
   <style>
-    body { font-family: 'Poppins', sans-serif; background: #fafafa; }
+    :root { --s2d-bg: #fafafa; --s2d-card: #fff; --s2d-line: #dde3df; }
+    [data-bs-theme="dark"] { --s2d-bg: #141816; --s2d-card: #1c2220; --s2d-line: #343b37; }
+    body { font-family: 'Poppins', sans-serif; background: var(--s2d-bg); }
+    .theme-toggle { position: fixed; left: 12px; bottom: 12px; z-index: 25; width: 40px; height: 40px; padding: 0;
+                    border-radius: 50%; border: 1px solid var(--s2d-line); background: var(--s2d-card);
+                    color: var(--bs-body-color); display: grid; place-items: center; cursor: pointer;
+                    box-shadow: 0 1px 4px rgba(0, 0, 0, .15); }
+    .theme-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .theme-toggle:focus-visible { outline: 3px solid var(--bs-primary); outline-offset: 2px; }
+    body.has-cart .theme-toggle { bottom: 5.5rem; }
+    @media print { .theme-toggle { display: none; } }
+    [data-bs-theme="dark"] .btn-dark { --bs-btn-bg: #e8ece9; --bs-btn-color: #141816; --bs-btn-border-color: #e8ece9;
+      --bs-btn-hover-bg: #fff; --bs-btn-hover-color: #000; --bs-btn-hover-border-color: #fff;
+      --bs-btn-active-bg: #fff; --bs-btn-active-color: #000; --bs-btn-active-border-color: #fff; }
     /* veg / non-veg mark: a square with a dot, green or red */
     .vm { display: inline-flex; align-items: center; justify-content: center; flex: none;
           width: 16px; height: 16px; border: 2px solid currentColor; border-radius: 3px; }
     .vm::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
     .vm.veg { color: #0f8a3c; }
     .vm.nonveg { color: #b3261e; }
+    [data-bs-theme="dark"] .btn-outline-dark { --bs-btn-color: #e8ece9; --bs-btn-border-color: #8a948e;
+      --bs-btn-hover-bg: #e8ece9; --bs-btn-hover-color: #141816; --bs-btn-hover-border-color: #e8ece9;
+      --bs-btn-active-bg: #fff; --bs-btn-active-color: #000; --bs-btn-active-border-color: #fff; }
+    [data-bs-theme="dark"] .table-danger { --bs-table-bg: #3b211c; --bs-table-color: #f3d9d4; --bs-table-border-color: #4d2c26;
+      --bs-table-hover-bg: #472620; --bs-table-hover-color: #fff; --bs-table-striped-bg: #3b211c; }
+    [data-bs-theme="dark"] .table-danger .text-muted { color: #c9aaa4 !important; }
+    [data-bs-theme="dark"] .vm.veg { color: #3fbf72; }
+    [data-bs-theme="dark"] .vm.nonveg { color: #ff6b57; }
   </style>
   {% block extra_head %}{% endblock %}
 </head>
@@ -33,6 +62,22 @@
   </div>
   {% endif %}
   {% block content %}{% endblock %}
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Dark mode" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+  <script>
+    (function () {
+      var root = document.documentElement, btn = document.getElementById("theme-toggle");
+      function show() { btn.setAttribute("aria-pressed", root.getAttribute("data-bs-theme") === "dark"); }
+      btn.addEventListener("click", function () {
+        var next = root.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-bs-theme", next);
+        try { localStorage.setItem("s2d-theme", next); } catch (e) {}
+        show();
+      });
+      show();
+    })();
+  </script>
   <script
     src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"

@@ -30,7 +30,7 @@
 
   <h2 class="h6 fw-bold">History</h2>
   {% if history %}
-  <ul class="list-group list-group-flush bg-white rounded-3 shadow-sm">
+  <ul class="list-group list-group-flush bg-body rounded-3 shadow-sm">
     {% for e in history %}
     <li class="list-group-item d-flex justify-content-between">
       <span>{{ e.get_reason_display }}{% if e.note %} <span class="text-muted small">- {{ e.note }}</span>{% endif %}<div class="small text-muted">{{ e.created_at|date:"j M, g:i A" }}{% if e.created_by %} &middot; {{ e.created_by.get_short_name|default:e.created_by.email }}{% endif %}</div></span>
