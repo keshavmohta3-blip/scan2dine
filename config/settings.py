@@ -155,3 +155,40 @@ SITE_URL = config("SITE_URL", default=config("RENDER_EXTERNAL_URL", default=SITE
 if not DEBUG:
     # serves the site's CSS and JS files on the live server
     MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+
+
+# ---------------------------------------------------------------
+# Email (password reset). Gmail needs an App Password in EMAIL_HOST_PASSWORD.
+# No EMAIL_HOST_USER: on your laptop the mail is printed in the terminal; on the live site it is dropped, never logged.
+# ---------------------------------------------------------------
+EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+if EMAIL_HOST_USER:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = config("EMAIL_HOST", default="smtp.gmail.com")
+    EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
+    EMAIL_USE_TLS = True
+    EMAIL_TIMEOUT = 10
+elif DEBUG:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
+DEFAULT_FROM_EMAIL = config(
+    "DEFAULT_FROM_EMAIL", default=f"Scan2Dine <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "Scan2Dine <noreply@scan2dine.local>"
+)
+PASSWORD_RESET_TIMEOUT = 2 * 60 * 60  # a reset link works for 2 hours
+
+
+# ---------------------------------------------------------------
+# Razorpay (restaurants paying for their plan). Keys come from the Razorpay dashboard, never from the code.
+# Without the keys the Pay button is simply switched off.
+# ---------------------------------------------------------------
+RAZORPAY_KEY_ID = config("RAZORPAY_KEY_ID", default="")
+RAZORPAY_KEY_SECRET = config("RAZORPAY_KEY_SECRET", default="")
+RAZORPAY_WEBHOOK_SECRET = config("RAZORPAY_WEBHOOK_SECRET", default="")
+PLAN_PRICE_INR = config("PLAN_PRICE_INR", default="999")  # used when a restaurant has no price of its own
+PLAN_DAYS = config("PLAN_DAYS", default=30, cast=int)
+
+
+# Free trial length for a newly registered restaurant, in days.
+TRIAL_DAYS = config("TRIAL_DAYS", default=3, cast=int)

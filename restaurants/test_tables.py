@@ -159,6 +159,14 @@ class QRDownloadTests(TestCase):
         header = self.client_a.get(url)["Content-Disposition"]
         self.assertEqual(header, 'attachment; filename="alpha-cafe-table-5.png"')
 
+    @override_settings(ALLOWED_HOSTS=["192.168.0.111"])
+    def test_qr_page_uses_the_dashboard_lan_address(self):
+        response = self.client_a.get(
+            reverse("restaurants:tables"),
+            HTTP_HOST="192.168.0.111",
+        )
+        self.assertContains(response, "http://192.168.0.111/restaurant/alpha-cafe/takeaway/")
+
     def test_takeaway_png_and_pdf(self):
         png = self.client_a.get(reverse("restaurants:takeaway_qr", args=["png"]))
         pdf = self.client_a.get(reverse("restaurants:takeaway_qr", args=["pdf"]))

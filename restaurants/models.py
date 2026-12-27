@@ -28,6 +28,21 @@ class Restaurant(models.Model):
     gstin = models.CharField(max_length=15, blank=True, validators=[gstin_validator])
     gst_rate = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal("0"), validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("28"))])
     is_active = models.BooleanField(default=True)  # you can switch a restaurant off
+    # Dine-in orders are accepted only within order_range_m metres of this point. 0 = no check.
+    latitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("-90")), MaxValueValidator(Decimal("90"))],
+    )
+    longitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("-180")), MaxValueValidator(Decimal("180"))],
+    )
+    order_range_m = models.PositiveSmallIntegerField(default=0, validators=[MaxValueValidator(2000)])
+
+    @property
+    def geofence_on(self):
+        return self.order_range_m > 0 and self.latitude is not None and self.longitude is not None
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -120,7 +135,8 @@ class Subscription(models.Model):
         return max((self.end_date - timezone.localdate()).days, 0)
 
     @classmethod
-    def start_trial(cls, restaurant, days=14):
+    def start_trial(cls, restaurant, days=None):
+        days = settings.TRIAL_DAYS if days is None else days
         today = timezone.localdate()
         return cls.objects.create(
             restaurant=restaurant,
@@ -236,3 +252,11 @@ class QRCode(RestaurantOwnedModel):
     def url(self):
         """The full address the customer's phone opens after scanning."""
         return settings.SITE_URL + self.path
+
+    def url_for_request(self, request):
+        """Use the address currently serving the restaurant dashboard.
+
+        This matters on a LAN: SITE_URL may be localhost or an old IP, while
+        the dashboard is being opened through the address phones can reach.
+        """
+        return request.build_absolute_uri(self.path)

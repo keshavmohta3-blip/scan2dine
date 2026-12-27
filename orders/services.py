@@ -5,6 +5,7 @@ from django.db import transaction
 from django.db.models import Max
 
 from menu.models import MenuItem
+from restaurants.geo import MAX_GPS_SLACK_M, distance_m, read_point
 from restaurants.models import DiningTable, Restaurant
 
 from .models import Order, OrderItem
@@ -52,6 +53,21 @@ def _name_and_price(dish, option):
     raise OrderError("Some dishes have changed. We removed them, please choose again.", remove=[dish.id])
 
 
+def _check_inside(restaurant, payload):
+    """Dine-in only: when the owner set a range, the phone must be inside it. Takeaway never calls this."""
+    if not restaurant.geofence_on:
+        return
+    point = read_point(payload)
+    if point is None:
+        raise OrderError("Please allow location access so we can confirm you are at the restaurant, then try again.")
+    lat, lon, accuracy = point
+    away = distance_m(lat, lon, float(restaurant.latitude), float(restaurant.longitude))
+    if away - min(accuracy, MAX_GPS_SLACK_M) > restaurant.order_range_m:
+        raise OrderError(
+            f"You seem to be about {round(away)} m from the restaurant. Dine-in orders can be placed only inside it."
+        )
+
+
 def place_order(restaurant, context, payload):
     """
     Builds an order. Prices and names come ONLY from our database; the browser
@@ -85,6 +101,7 @@ def place_order(restaurant, context, payload):
         ).first()
         if table is None:
             raise OrderError("This table is not available. Please ask our staff.")
+        _check_inside(restaurant, payload)
 
     ids = {i for i, _ in wanted}
     dishes = {

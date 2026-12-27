@@ -15,7 +15,8 @@
         {% if form.non_field_errors %}
           <div class="alert alert-danger py-2">{{ form.non_field_errors.0 }}</div>
         {% endif %}
-        {% for field in form %}
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        {% for field in form.visible_fields %}
           <div class="mb-3">
             <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
             {% if field.name == "logo" %}
@@ -31,7 +32,14 @@
               <input class="form-control" type="file" name="logo" id="{{ field.id_for_label }}" accept="image/*">
               <div class="form-text">JPG, PNG or WEBP. Choose a file only if you want to change it.</div>
             {% else %}
-              {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+              {% if field.name == "order_range_m" %}
+                {{ field }}
+                <div class="form-text">{{ field.help_text }}</div>
+                <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="use-location">Use my current location</button>
+                <div class="small mt-1" id="loc-status">{% if restaurant.latitude is not None %}Saved location: {{ restaurant.latitude }}, {{ restaurant.longitude }}{% else %}No location saved yet.{% endif %}</div>
+              {% else %}
+                {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+              {% endif %}
             {% endif %}
             {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
           </div>
@@ -42,4 +50,25 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+  (function () {
+    var button = document.getElementById("use-location");
+    var status = document.getElementById("loc-status");
+    button.addEventListener("click", function () {
+      if (!navigator.geolocation) { status.textContent = "This browser cannot give its location."; return; }
+      status.textContent = "Finding your location...";
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        document.getElementById("id_latitude").value = pos.coords.latitude.toFixed(6);
+        document.getElementById("id_longitude").value = pos.coords.longitude.toFixed(6);
+        status.textContent = "Location found (about " + Math.round(pos.coords.accuracy) + " m accuracy). Press Save to keep it.";
+      }, function () {
+        status.textContent = "Could not get the location. Allow location for this site and try again.";
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+  })();
+</script>
 {% endblock %}

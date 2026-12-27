@@ -5,7 +5,7 @@
 {% block content %}
 <div class="container py-5" style="max-width: 560px;">
   <h1 class="h3 fw-bold text-danger text-center mb-1">Scan2Dine</h1>
-  <p class="text-center text-muted mb-4">Register your restaurant. 14 days free, no card needed.</p>
+  <p class="text-center text-muted mb-4">Register your restaurant. {{ trial_days }} day{{ trial_days|pluralize }} free, no card needed.</p>
   <div class="card shadow-sm border-0">
     <div class="card-body p-4">
       <form method="post" enctype="multipart/form-data" novalidate>

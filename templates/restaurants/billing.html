@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Your plan - {{ request.restaurant.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 620px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">Your plan</h1>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'restaurants:dashboard' %}">Dashboard</a>
+  </div>
+
+  {% if test_mode %}<div class="alert alert-warning py-2 small">Test mode. No real money moves.</div>{% endif %}
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      {% if sub %}
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+          <div><b>{{ sub.get_status_display }}</b> <span class="text-muted">{{ sub.get_plan_display }}</span></div>
+          <div>{% if sub.is_valid %}{{ sub.days_left }} day{{ sub.days_left|pluralize }} left, until {{ sub.end_date|date:"d M Y" }}{% else %}<span class="text-danger fw-semibold">Ended on {{ sub.end_date|date:"d M Y" }}</span>{% endif %}</div>
+        </div>
+      {% else %}
+        <p class="mb-0">No plan yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <h2 class="h6 fw-bold">Add {{ days }} days</h2>
+      <p class="fs-3 fw-bold mb-1">&#8377;{{ price|floatformat:"-2" }}</p>
+      <p class="text-muted small">Days are added to the end of your current plan. This is a one-time payment, nothing renews by itself.</p>
+      {% if configured %}
+        {% if checkout %}
+          <button class="btn btn-danger w-100" id="pay-now" type="button">Pay &#8377;{{ price|floatformat:"-2" }}</button>
+          <form id="verify" method="post" action="{% url 'restaurants:billing_verify' %}">
+            {% csrf_token %}
+            <input type="hidden" name="razorpay_payment_id">
+            <input type="hidden" name="razorpay_order_id">
+            <input type="hidden" name="razorpay_signature">
+          </form>
+        {% else %}
+          <form method="post" action="{% url 'restaurants:billing_start' %}">
+            {% csrf_token %}
+            <button class="btn btn-danger w-100" type="submit">Pay online</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <div class="alert alert-light border mb-0">Online payment is not set up yet. Please contact Scan2Dine support to renew.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <h2 class="h6 fw-bold">Payments received</h2>
+  {% if history %}
+  <ul class="list-group list-group-flush bg-body rounded-3 shadow-sm">
+    {% for p in history %}
+    <li class="list-group-item d-flex justify-content-between"><span>{{ p.paid_on|date:"j M Y" }}<div class="small text-muted">{{ p.days_added }} days{% if p.note %} &middot; {{ p.note }}{% endif %}</div></span><b>&#8377;{{ p.amount|floatformat:"-2" }}</b></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="text-muted">No payments yet.</p>{% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if checkout %}
+{{ checkout|json_script:"checkout-data" }}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  (function () {
+    var data = JSON.parse(document.getElementById("checkout-data").textContent);
+    var form = document.getElementById("verify");
+    function open() {
+      new Razorpay({
+        key: data.key, amount: data.amount, currency: data.currency, order_id: data.order_id,
+        name: data.name, description: data.description, prefill: { email: data.email },
+        theme: { color: "#dc3545" },
+        handler: function (r) {
+          form.razorpay_payment_id.value = r.razorpay_payment_id;
+          form.razorpay_order_id.value = r.razorpay_order_id;
+          form.razorpay_signature.value = r.razorpay_signature;
+          form.submit();
+        }
+      }).open();
+    }
+    document.getElementById("pay-now").addEventListener("click", open);
+  })();
+</script>
+{% endif %}
+{% endblock %}

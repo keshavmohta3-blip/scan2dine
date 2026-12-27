@@ -166,6 +166,7 @@
     var KEY = "s2d_cart_{{ restaurant.slug }}";
     var CSRF = "{{ csrf_token }}";
     var ORDER_URL = "{% url 'orders:place' restaurant.slug %}";
+    var GEOFENCE = {{ geofence|yesno:"true,false" }};  // dine-in only: the server never sets it for takeaway
 
     var dishes = {};  // one entry per orderable line: a plain dish, or one size (Half / Full) of a dish
     document.querySelectorAll("[data-line]").forEach(function (el) {
@@ -265,11 +266,24 @@
       if (phone && !/^[6-9][0-9]{9}$/.test(phone)) { return fail("Please enter a 10 digit mobile number, or leave it empty."); }
       var items = Object.keys(cart).map(function (key) { var p = key.split("|"); return { id: parseInt(p[0], 10), option: p[1] || "", qty: cart[key] }; });
       btn.disabled = true; btn.textContent = "Placing order...";
+      function send(where) {
+        var body = { items: items, name: name, phone: phone, note: document.getElementById("f-note").value,
+                     payment_method: document.querySelector("input[name=pay]:checked").value };
+        if (where) { body.lat = where.latitude; body.lng = where.longitude; body.accuracy = where.accuracy; }
+        place(body);
+      }
+      if (!GEOFENCE) { return send(null); }
+      btn.textContent = "Checking your location...";
+      if (!navigator.geolocation) { return fail("This phone cannot share its location, so we cannot confirm you are at the restaurant."); }
+      navigator.geolocation.getCurrentPosition(function (pos) { send(pos.coords); }, function () {
+        fail("Please allow location access so we can confirm you are at the restaurant, then press Place order again.");
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    });
+    function place(body) {
       fetch(ORDER_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF },
-        body: JSON.stringify({ items: items, name: name, phone: phone, note: document.getElementById("f-note").value,
-                               payment_method: document.querySelector("input[name=pay]:checked").value })
+        body: JSON.stringify(body)
       }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
         .then(function (res) {
           if (res.ok) { cart = {}; save(); window.location.href = res.data.url; return; }
@@ -278,7 +292,7 @@
           fail(res.data.error || "Something went wrong. Please try again.");
         })
         .catch(function () { fail("No connection. Please try again."); });
-    });
+    } // end of place()
 
     render();
 

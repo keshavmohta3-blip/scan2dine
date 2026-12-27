@@ -30,7 +30,7 @@ def customer_table(request, slug, number):
     return render(
         request,
         "restaurants/customer_entry.html",
-        {"restaurant": restaurant, "table": table, "categories": public_menu(restaurant),
+        {"restaurant": restaurant, "table": table, "geofence": restaurant.geofence_on, "categories": public_menu(restaurant),
          "has_upi": bool(upi_id_for(restaurant))},
     )
 

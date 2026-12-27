@@ -36,7 +36,13 @@ def table_list(request):
     return render(
         request,
         "restaurants/tables.html",
-        {"restaurant": restaurant, "tables": tables, "form": form, "takeaway": takeaway},
+        {
+            "restaurant": restaurant,
+            "tables": tables,
+            "form": form,
+            "takeaway": takeaway,
+            "takeaway_public_url": takeaway.url_for_request(request),
+        },
     )
 
 
@@ -62,10 +68,11 @@ def table_delete(request, pk):
 
 
 def _download(request, qr_code, fmt, restaurant, heading, subtitle, file_stem):
+    public_url = qr_code.url_for_request(request)
     if fmt == "png":
-        data, content_type = qr.png_bytes(qr_code.url), "image/png"
+        data, content_type = qr.png_bytes(public_url), "image/png"
     elif fmt == "pdf":
-        data = qr.pdf_bytes(restaurant.name, heading, subtitle, qr_code.url)
+        data = qr.pdf_bytes(restaurant.name, heading, subtitle, public_url)
         content_type = "application/pdf"
     else:
         raise Http404

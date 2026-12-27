@@ -41,7 +41,7 @@
             <p class="small text-muted mb-2">Put this at the counter or on your menu. Customers order for pickup.</p>
             <a class="btn btn-sm btn-danger" href="{% url 'restaurants:takeaway_qr' 'png' %}?download=1">Download PNG</a>
             <a class="btn btn-sm btn-outline-danger" href="{% url 'restaurants:takeaway_qr' 'pdf' %}?download=1">Download PDF</a>
-            <div class="small text-muted mt-2 text-break">{{ takeaway.url }}</div>
+            <div class="small text-muted mt-2 text-break">{{ takeaway_public_url }}</div>
           </div>
         </div>
       </div>

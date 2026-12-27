@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from django import forms
 from django.contrib import messages
 from django.db import transaction
@@ -58,8 +60,12 @@ def customer_detail(request, phone):
                 messages.success(request, f"Redeemed {points} points. Give Rs {points_value(points):.2f} off the bill.")
                 return redirect("orders:customer", phone=phone)
         row = customer_row(restaurant, phone)
+    text = f"Hi {row['name']}, thank you for visiting {restaurant.name}!"
+    if row["points"]:
+        text += f" You have {row['points']} points, worth Rs {points_value(row['points']):.2f} off your next bill."
     return render(request, "orders/customer_detail.html", {
         "c": row, "form": form, "value": points_value(row["points"]),
+        "wa_link": f"https://wa.me/91{phone}?text={quote(text)}",
         "orders": Order.objects.filter(restaurant=restaurant, customer_phone=phone).exclude(status=Order.Status.CANCELLED)[:10],
         "history": LoyaltyRedemption.objects.filter(restaurant=restaurant, phone=phone).select_related("created_by")[:20],
     })

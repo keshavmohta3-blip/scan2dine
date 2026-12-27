@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.shortcuts import redirect, render
@@ -16,9 +17,9 @@ def register(request):
     if request.method == "POST" and form.is_valid():
         user = form.save()
         login(request, user)
-        messages.success(request, "Welcome to Scan2Dine! Your 14-day free trial has started.")
+        messages.success(request, f"Welcome to Scan2Dine! Your {settings.TRIAL_DAYS}-day free trial has started.")
         return redirect("restaurants:dashboard")
-    return render(request, "restaurants/register.html", {"form": form})
+    return render(request, "restaurants/register.html", {"form": form, "trial_days": settings.TRIAL_DAYS})
 
 
 @restaurant_required

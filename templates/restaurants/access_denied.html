@@ -9,7 +9,8 @@
     <div class="card-body p-4">
       {% if reason == "expired" %}
         <h2 class="h5">Your subscription has ended</h2>
-        <p class="text-muted">Please contact Scan2Dine support to renew and continue.</p>
+        <p class="text-muted">The owner can renew online. Or contact Scan2Dine support.</p>
+        <a class="btn btn-danger mb-3" href="{% url 'restaurants:billing' %}">Renew now</a>
       {% elif reason == "inactive" %}
         <h2 class="h5">This restaurant is switched off</h2>
         <p class="text-muted">Please contact Scan2Dine support.</p>

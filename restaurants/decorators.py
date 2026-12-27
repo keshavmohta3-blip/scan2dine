@@ -65,3 +65,21 @@ def restaurant_owner_required(view):
         return view(request, *args, **kwargs)
 
     return restaurant_required(wrapper)
+
+
+def owner_billing_required(view):
+    """Owner-only page that must still open after the subscription ended, or nobody could ever renew."""
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        membership = RestaurantUser.objects.select_related("restaurant").filter(user=request.user).first()
+        if membership is None:
+            return _denied(request, "no_restaurant")
+        if not membership.restaurant.is_active:
+            return _denied(request, "inactive")
+        if membership.role != RestaurantUser.Role.OWNER:
+            return _denied(request, "owner_only")
+        request.restaurant, request.membership = membership.restaurant, membership
+        return view(request, *args, **kwargs)
+
+    return login_required(wrapper)
